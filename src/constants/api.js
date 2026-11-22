@@ -1,13 +1,40 @@
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-// Standard local backend API URL
-// In Web / Local: http://localhost:8000
-// In Android Emulator: http://10.0.2.2:8000
-export const API_BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
+// Dynamically resolve Backend IP address for physical devices running Expo Go
+export const getBackendBaseUrl = () => {
+  // 1. Web browser
+  if (Platform.OS === 'web') {
+    return 'http://localhost:8000';
+  }
+
+  // 2. Mobile device running Expo Go - Extract LAN IP from Expo dev server hostUri
+  const hostUri = Constants.expoConfig?.hostUri || 
+                  Constants.manifest2?.extra?.expoClient?.hostUri || 
+                  Constants.manifest?.debuggerHost;
+                  
+  if (hostUri) {
+    const hostIp = hostUri.split(':')[0];
+    if (hostIp && hostIp !== 'localhost' && hostIp !== '127.0.0.1') {
+      return `http://${hostIp}:8000`;
+    }
+  }
+
+  // 3. Android Emulator default loopback
+  if (Platform.OS === 'android') {
+    return 'http://10.0.2.2:8000';
+  }
+
+  // 4. Default Wi-Fi IP fallback
+  return 'http://192.168.1.108:8000';
+};
+
+export const API_BASE_URL = getBackendBaseUrl();
 
 export async function chatWithAgent(message, sessionId = 'user_session_mobile') {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/v1/ai/chat`, {
+    const url = `${getBackendBaseUrl()}/api/v1/ai/chat`;
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: sessionId, message })
@@ -16,7 +43,7 @@ export async function chatWithAgent(message, sessionId = 'user_session_mobile') 
       return await res.json();
     }
   } catch (err) {
-    console.warn('API Chat error, using smart local fallback:', err);
+    console.warn('API Chat error, using smart fallback:', err);
   }
 
   // Graceful local fallback for instant demo
@@ -28,7 +55,8 @@ export async function chatWithAgent(message, sessionId = 'user_session_mobile') 
 
 export async function convertCurrency(amount, fromCurr, toCurr) {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/v1/currency/convert?from=${fromCurr}&to=${toCurr}&amount=${amount}`);
+    const url = `${getBackendBaseUrl()}/api/v1/currency/convert?from=${fromCurr}&to=${toCurr}&amount=${amount}`;
+    const res = await fetch(url);
     if (res.ok) {
       return await res.json();
     }
@@ -61,7 +89,8 @@ export async function convertCurrency(amount, fromCurr, toCurr) {
 
 export async function translateText(text, targetLang = 'en', sourceLang = 'auto') {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/v1/translation/translate`, {
+    const url = `${getBackendBaseUrl()}/api/v1/translation/translate`;
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, target_lang: targetLang, source_lang: sourceLang })

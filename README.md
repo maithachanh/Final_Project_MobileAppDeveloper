@@ -193,7 +193,7 @@ D:\Final_Project_MAD\
 > [!TIP]
 > Bạn chỉ cần cài đặt sẵn **Python (3.11 trở lên)** và **Node.js (18 trở lên)** trên máy tính.
 
-### BƯỚC KHỞI CHẠY DUY NHẤT (CHỈ 1 CÂU LỆNH):
+### BƯỚC KHỞI CHẠY DUY NHẤT (CHỈ 1 CÂU LỆNH CÓ MÃ QR CHO EXPO GO):
 
 Mở cửa sổ dòng lệnh (Terminal hoặc PowerShell) tại thư mục dự án và gõ:
 
@@ -202,12 +202,15 @@ Mở cửa sổ dòng lệnh (Terminal hoặc PowerShell) tại thư mục dự 
 ```
 *(Hoặc gõ lệnh:* `npm run dev`*)*
 
-Ngay lập tức, hệ thống sẽ tự động kích hoạt cả hai thành phần:
-1. **AI Backend Server:** Chạy tại địa chỉ `http://localhost:8000`
-   - Xem tài liệu API đầy đủ tại: `http://localhost:8000/docs`
-2. **Mobile App:** Chạy tại địa chỉ `http://localhost:8081`
-   - Nhấn phím **`w`** trên bàn phím để mở giao diện ngay trên trình duyệt web.
-   - Hoặc mở ứng dụng **Expo Go** trên điện thoại (iOS / Android) và quét mã QR trên màn hình để trải nghiệm trực tiếp trên điện thoại.
+Ngay lập tức, hệ thống sẽ:
+1. Tự động nhận diện địa chỉ IP mạng nội bộ (Wi-Fi LAN IP).
+2. Khởi động song song **AI Backend Server (FastAPI + LangGraph + ChromaDB)** trên cổng `8000`.
+3. Tự động vẽ **MÃ QR CODE SẮC NÉT** ngay giữa màn hình terminal để quét bằng điện thoại.
+4. Trải nghiệm trên thiết bị di động:
+   - **Điện thoại Android:** Mở ứng dụng **Expo Go** ➔ Chọn **"Scan QR code"** để quét mã.
+   - **Điện thoại iPhone (iOS):** Mở ứng dụng **Camera** quét mã ➔ Bấm banner **"Open in Expo Go"**.
+   - **Trình duyệt Web (PC/Laptop):** Nhấn phím **`w`** trên bàn phím để mở giao diện Web.
+   - **Xem tài liệu Swagger API:** Truy cập trình duyệt `http://localhost:8000/docs`.
 
 ---
 

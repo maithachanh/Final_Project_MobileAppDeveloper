@@ -1,6 +1,4 @@
 @echo off
-echo =============================================================
-echo Starting AI Travel Agent Unified Stack (FastAPI + React Native)
-echo =============================================================
+title AI Travel Agent - Unified Runner (FastAPI + Expo Go)
 node start_all.js
 pause
