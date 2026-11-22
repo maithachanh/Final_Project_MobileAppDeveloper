@@ -1,20 +1,125 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, SafeAreaView, View, StatusBar } from 'react-native';
+import Header from './src/components/Header';
+import NavigationTabs from './src/components/NavigationTabs';
+import ChatSection from './src/components/ChatSection';
+import ItinerarySection from './src/components/ItinerarySection';
+import ToolsSection from './src/components/ToolsSection';
+import { TRANSLATIONS } from './src/constants/translations';
+import { chatWithAgent } from './src/constants/api';
 
 export default function App() {
+  const [currentLang, setCurrentLang] = useState('vi');
+  const [activeTab, setActiveTab] = useState('chat');
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentItinerary, setCurrentItinerary] = useState(null);
+
+  const strings = TRANSLATIONS[currentLang] || TRANSLATIONS.vi;
+
+  const [messages, setMessages] = useState([
+    {
+      role: 'assistant',
+      content: '👋 Xin chào! Tôi là AI Travel Agent - Chuyên gia tự lập kế hoạch tour, đặt chuyến bay, khách sạn và hỗ trợ khách du lịch theo thời gian thực trên toàn cầu.\n\nHãy cho tôi biết điểm xuất phát, nơi bạn muốn đến, số ngày/thời gian và ngân sách dự kiến của bạn nhé!',
+      hasItinerary: false
+    }
+  ]);
+
+  const handleSendMessage = async (text) => {
+    const userMsg = { role: 'user', content: text };
+    setMessages((prev) => [...prev, userMsg]);
+    setIsLoading(true);
+
+    try {
+      const response = await chatWithAgent(text, 'mobile_user_session');
+      const hasItin = !!response.itinerary;
+
+      if (hasItin) {
+        setCurrentItinerary(response.itinerary);
+      }
+
+      const assistantMsg = {
+        role: 'assistant',
+        content: response.reply,
+        hasItinerary: hasItin
+      };
+
+      setMessages((prev) => [...prev, assistantMsg]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: 'Xin lỗi, đã xảy ra sự cố khi kết nối với AI Agent. Vui lòng thử lại sau giây lát.',
+          hasItinerary: false
+        }
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleViewItinerary = () => {
+    setActiveTab('itinerary');
+  };
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
+      <View style={styles.rootContainer}>
+        {/* Global Header & Language Selector */}
+        <Header
+          currentLang={currentLang}
+          onSelectLang={setCurrentLang}
+          strings={strings}
+        />
+
+        {/* 3-Section Navigation Bar */}
+        <NavigationTabs
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          strings={strings}
+          hasItinerary={!!currentItinerary}
+        />
+
+        {/* Main 3-Panel View */}
+        <View style={styles.mainContent}>
+          {activeTab === 'chat' && (
+            <ChatSection
+              messages={messages}
+              onSendMessage={handleSendMessage}
+              isLoading={isLoading}
+              strings={strings}
+              onViewItinerary={handleViewItinerary}
+            />
+          )}
+
+          {activeTab === 'itinerary' && (
+            <ItinerarySection
+              itinerary={currentItinerary}
+              strings={strings}
+              onBackToChat={() => setActiveTab('chat')}
+            />
+          )}
+
+          {activeTab === 'tools' && (
+            <ToolsSection strings={strings} />
+          )}
+        </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#0F172A',
+  },
+  rootContainer: {
+    flex: 1,
+    backgroundColor: '#0F172A',
+  },
+  mainContent: {
+    flex: 1,
   },
 });
