@@ -73,12 +73,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> Dict[str, Any]:
     """Dependency enforcing authenticated user context for multi-tenancy."""
     if not credentials:
-        return {
-            "id": 1,
-            "email": "traveler@antigravity.ai",
-            "full_name": "Du Khách Tự Do",
-            "is_guest": True
-        }
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required. Please login.")
 
     token = credentials.credentials
     try:
@@ -91,6 +86,39 @@ def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depen
         return user
     except JWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Expired or invalid JWT token.")
+
+def get_current_user_optional(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> Dict[str, Any]:
+    """Optional authentication - returns guest user if no token provided."""
+    if not credentials:
+        return {
+            "id": 1,
+            "email": "guest@travel.ai",
+            "full_name": "Guest User",
+            "is_guest": True
+        }
+
+    token = credentials.credentials
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        email = payload.get("sub")
+        if not email or email not in USER_DATABASE:
+            return {
+                "id": 1,
+                "email": "guest@travel.ai",
+                "full_name": "Guest User",
+                "is_guest": True
+            }
+        user = dict(USER_DATABASE[email])
+        user.pop("hashed_password", None)
+        user["is_guest"] = False
+        return user
+    except JWTError:
+        return {
+            "id": 1,
+            "email": "guest@travel.ai",
+            "full_name": "Guest User",
+            "is_guest": True
+        }
 
 @router.post("/register", response_model=TokenResponse)
 def register(req: RegisterRequest):

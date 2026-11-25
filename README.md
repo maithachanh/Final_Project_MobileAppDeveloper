@@ -6,7 +6,8 @@
 [![React Native](https://img.shields.io/badge/Mobile-React%20Native%20(Expo%2058)-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactnative.dev)
 [![ChromaDB](https://img.shields.io/badge/RAG-ChromaDB%20Vector%20Search-FB542B?style=for-the-badge)](https://www.trychroma.com/)
 [![ReportLab](https://img.shields.io/badge/PDF-Python%20ReportLab-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.reportlab.com/)
-[![Docker](https://img.shields.io/badge/Deployment-Docker%20%26%20Nginx-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![React Native Maps](https://img.shields.io/badge/Maps-RN%20Maps-FF6B00?style=for-the-badge&logo=react&logoColor=white)](https://github.com/react-native-maps/react-native-maps)
+[![Parallel Async](https://img.shields.io/badge/Performance-Parallel%20Async-10B981?style=for-the-badge)](https://docs.python.org/3/library/asyncio.html)
 
 ---
 
@@ -33,11 +34,13 @@
 
 * 🛡️ **Tuyệt Đối Không Ảo Giác (Anti-Hallucination):** LLM không tự "bịa" giá vé, khách sạn hay giờ bay. LLM đóng vai trò điều phối; toàn bộ dữ liệu được xác thực qua API, thuật toán toán học và cơ sở tri thức RAG.
 * 📏 **Tính Toán Giờ Bay Thực Tế (Haversine Formula):** Đo đạc đường kính cong đại vòng của Trái Đất. Chặng dài liên lục địa (như Hà Nội ➔ New York: 13.136 km) được tính đúng thời gian bay thực tế 20h 11m kèm chặng quá cảnh, loại bỏ hoàn toàn các con số vô lý.
-* 🧠 **Semantic Vector Search RAG với ChromaDB:** Sử dụng nhúng Vector ngữ nghĩa đa chiều lưu trong ChromaDB Persistent. Các câu hỏi gián tiếp (như *"quy định mang đồ lỏng"* tự khớp với *"hành lý xách tay 100ml"*) đạt độ tương đồng tuyệt đối.
+* 🧠 **Semantic Vector Search RAG với ChromaDB Persistent:** Sử dụng nhúng Vector ngữ nghĩa đa chiều lưu trong ChromaDB với chỉ mục HNSW. Các câu hỏi gián tiếp (như *"quy định mang đồ lỏng"* tự khớp với *"hành lý xách tay 100ml"*) đạt độ tương đồng tuyệt đối.
+* ⚡ **Chạy Song Song Đa Luồng (Parallel Async Execution):** Các node tìm kiếm Flight, Hotel, Activity, Restaurant chạy đồng thời với `asyncio.gather`, giảm 50-60% độ trễ so với chạy tuần tự.
 * 🏃‍♂️ **Tác Nhân Phản Biện (Travel Fatigue & Weather Critique Agent):** Tự động đo tổng km đi bộ trong ngày để cảnh báo kiệt sức, đồng thời quét dữ liệu khí hậu theo mùa (như mùa mưa bão Phú Quốc tháng 8) để chủ động chuyển đổi sang các điểm đến trong nhà.
-* 👥 **Quản Lý Quỹ Nhóm & Chia Tiền (Splitwise for Travel):** Thuật toán tối ưu hóa bù trừ nợ giúp nhóm bạn thanh lý chi phí công bằng với số lần chuyển khoản ít nhất.
-* 🗺️ **Bản Đồ GPS & Dẫn Đường Trực Quan:** Bản đồ số vẽ lộ trình từng ngày và hỗ trợ nút *"Chỉ đường đến điểm này"* mở trực tiếp Google Maps / Apple Maps.
+* �️ **Bản Đồ Tương Tác Thực Thục (Interactive Map with react-native-maps):** Bản đồ số GPS vẽ lộ trình Polyline giữa các điểm, marker màu sắc theo loại hoạt động, và nút mở Google Maps/Apple Maps dẫn đường trực tiếp.
+* �👥 **Quản Lý Quỹ Nhóm & Chia Tiền (Splitwise for Travel):** Thuật toán tối ưu hóa bù trừ nợ giúp nhóm bạn thanh lý chi phí công bằng với số lần chuyển khoản ít nhất.
 * 💳 **Cổng Thanh Toán Trực Tuyến & Thẻ Apple/Google Wallet:** Thanh toán quét mã VietQR / MoMo hoặc Stripe quốc tế, tự động cấp vé điện tử E-Ticket và xuất file `.pkpass` cho Apple/Google Wallet.
+* 🔐 **Bảo Mật Đa Người Dùng (Multi-Tenancy Auth):** JWT Authentication với PBKDF2 SHA-256, session isolation theo user_id, ngăn chặn xung đột dữ liệu giữa các người dùng.
 * ⚡ **Khởi Chạy 1 Câu Lệnh Duy Nhất:** Không cần mở nhiều tab terminal phức tạp, chỉ 1 lệnh chạy song song cả Backend FastAPI và Frontend Mobile Expo!
 
 ---

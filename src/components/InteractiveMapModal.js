@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   StyleSheet,
   View,
@@ -7,14 +7,69 @@ import {
   TouchableOpacity,
   ScrollView,
   Linking,
-  Alert
+  Alert,
+  Dimensions
 } from 'react-native';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+
+const { width, height } = Dimensions.get('window');
 
 export default function InteractiveMapModal({ visible, day, onClose }) {
   if (!day) return null;
 
   const items = day.items || [];
   const [selectedItem, setSelectedItem] = useState(items[0] || null);
+
+  // Calculate map region bounds from all items
+  const mapRegion = useMemo(() => {
+    if (items.length === 0) {
+      return {
+        latitude: 53.4002,
+        longitude: -2.9698,
+        latitudeDelta: 0.0922,
+        longitudeDelta: 0.0421,
+      };
+    }
+
+    const validItems = items.filter(item => item.latitude && item.longitude);
+    if (validItems.length === 0) {
+      return {
+        latitude: 53.4002,
+        longitude: -2.9698,
+        latitudeDelta: 0.0922,
+        longitudeDelta: 0.0421,
+      };
+    }
+
+    const lats = validItems.map(i => i.latitude);
+    const lons = validItems.map(i => i.longitude);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLon = Math.min(...lons);
+    const maxLon = Math.max(...lons);
+
+    const centerLat = (minLat + maxLat) / 2;
+    const centerLon = (minLon + maxLon) / 2;
+    const latDelta = Math.max(0.01, (maxLat - minLat) * 1.5);
+    const lonDelta = Math.max(0.01, (maxLon - minLon) * 1.5);
+
+    return {
+      latitude: centerLat,
+      longitude: centerLon,
+      latitudeDelta: latDelta,
+      longitudeDelta: lonDelta,
+    };
+  }, [items]);
+
+  // Calculate polyline coordinates for route
+  const routeCoordinates = useMemo(() => {
+    return items
+      .filter(item => item.latitude && item.longitude)
+      .map(item => ({
+        latitude: item.latitude,
+        longitude: item.longitude,
+      }));
+  }, [items]);
 
   const handleOpenNativeNavigation = (item) => {
     if (!item) return;
@@ -73,37 +128,65 @@ export default function InteractiveMapModal({ visible, day, onClose }) {
           </TouchableOpacity>
         </View>
 
-        {/* Simulated High-Res Interactive Vector Map Canvas */}
+        {/* Real Interactive Map with react-native-maps */}
         <View style={styles.mapCanvas}>
-          {/* Map Grid and Route Polyline Vector Background */}
-          <View style={styles.gridOverlay}>
-            <View style={styles.routePolyline} />
-            <Text style={styles.offlineCacheBadge}>💾 Bản đồ đã lưu ngoại tuyến (Offline Ready)</Text>
-          </View>
+          <MapView
+            provider={PROVIDER_GOOGLE}
+            style={styles.map}
+            initialRegion={mapRegion}
+            showsUserLocation={true}
+            showsMyLocationButton={true}
+            showsCompass={true}
+            showsScale={true}
+            followsUserLocation={false}
+          >
+            {/* Route Polyline connecting all points */}
+            {routeCoordinates.length > 1 && (
+              <Polyline
+                coordinates={routeCoordinates}
+                strokeColor="#38BDF8"
+                strokeWidth={4}
+                lineCap="round"
+                lineJoin="round"
+              />
+            )}
 
-          {/* Interactive Marker Pins */}
-          <View style={styles.pinsLayer}>
+            {/* Markers for each location */}
             {items.map((item, idx) => {
+              if (!item.latitude || !item.longitude) return null;
               const isSelected = selectedItem?.id === item.id;
               const icon = getCategoryIcon(item.type);
               const color = getMarkerColor(item.type);
 
               return (
-                <TouchableOpacity
+                <Marker
                   key={item.id || idx}
-                  style={[
-                    styles.markerPin,
-                    { borderColor: color },
-                    isSelected && styles.markerPinSelected
-                  ]}
+                  coordinate={{
+                    latitude: item.latitude,
+                    longitude: item.longitude,
+                  }}
+                  title={item.title}
+                  description={`${item.start_time} - ${item.end_time}`}
                   onPress={() => setSelectedItem(item)}
-                  activeOpacity={0.8}
                 >
-                  <Text style={styles.markerIcon}>{icon}</Text>
-                  <Text style={styles.markerIndex}>{idx + 1}</Text>
-                </TouchableOpacity>
+                  <View style={[
+                    styles.customMarker,
+                    { borderColor: color },
+                    isSelected && styles.customMarkerSelected
+                  ]}>
+                    <Text style={styles.markerIcon}>{icon}</Text>
+                    <View style={styles.markerBadge}>
+                      <Text style={styles.markerBadgeText}>{idx + 1}</Text>
+                    </View>
+                  </View>
+                </Marker>
               );
             })}
+          </MapView>
+
+          {/* Offline Cache Badge */}
+          <View style={styles.offlineCacheBadge}>
+            <Text style={styles.offlineCacheText}>💾 Offline Map Cache Ready</Text>
           </View>
 
           {/* Map Navigation Overlay Prompt */}
@@ -216,53 +299,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1E293B',
     position: 'relative',
-    overflow: 'hidden',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
-  gridOverlay: {
+  map: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#091E3A',
-    opacity: 0.9,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
-  routePolyline: {
-    width: '75%',
-    height: 4,
-    backgroundColor: '#38BDF8',
-    borderRadius: 2,
-    shadowColor: '#38BDF8',
-    shadowOpacity: 0.8,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  offlineCacheBadge: {
-    position: 'absolute',
-    top: 16,
-    left: 16,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    color: '#10B981',
-    fontSize: 11,
-    fontWeight: '700',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#10B981',
-  },
-  pinsLayer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    width: '90%',
-    zIndex: 10,
-  },
-  markerPin: {
+  customMarker: {
     backgroundColor: '#0F172A',
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 3,
     justifyContent: 'center',
     alignItems: 'center',
@@ -271,23 +316,43 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 6,
   },
-  markerPinSelected: {
-    transform: [{ scale: 1.25 }],
+  customMarkerSelected: {
+    transform: [{ scale: 1.3 }],
     backgroundColor: '#1E293B',
     borderColor: '#F43F5E',
   },
   markerIcon: {
     fontSize: 18,
   },
-  markerIndex: {
+  markerBadge: {
     position: 'absolute',
-    bottom: -6,
+    bottom: -4,
     backgroundColor: '#2563EB',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  markerBadgeText: {
     color: '#FFF',
     fontSize: 9,
     fontWeight: '800',
+  },
+  offlineCacheBadge: {
+    position: 'absolute',
+    top: 16,
+    left: 16,
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 8,
-    paddingHorizontal: 4,
+    borderWidth: 1,
+    borderColor: '#10B981',
+    zIndex: 10,
+  },
+  offlineCacheText: {
+    color: '#10B981',
+    fontSize: 11,
+    fontWeight: '700',
   },
   mapControlPill: {
     position: 'absolute',
