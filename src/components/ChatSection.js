@@ -16,10 +16,28 @@ export default function ChatSection({
   onSendMessage,
   isLoading,
   strings,
-  onViewItinerary
+  onViewItinerary,
+  theme
 }) {
   const [inputText, setInputText] = useState('');
   const scrollViewRef = useRef(null);
+
+  const currentTheme = theme || {
+    bg: '#0F172A',
+    cardBg: '#1E293B',
+    cardBorder: '#334155',
+    text: '#F8FAFC',
+    textSecondary: '#94A3B8',
+    primary: '#38BDF8',
+    primaryButton: '#2563EB',
+    bubbleUser: '#2563EB',
+    bubbleUserText: '#FFFFFF',
+    bubbleAgent: '#1E293B',
+    bubbleAgentText: '#F1F5F9',
+    inputBg: '#0F172A',
+    inputBorder: '#475569',
+    inputText: '#F8FAFC',
+  };
 
   const quickPrompts = [
     "Đi từ Tp.HCM đến Liverpool từ ngày 25-7 đến 5-8, ngân sách 10000 bảng anh, thích ăn uống và văn hóa",
@@ -44,7 +62,7 @@ export default function ChatSection({
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: currentTheme.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
@@ -60,19 +78,37 @@ export default function ChatSection({
               key={index}
               style={[
                 styles.messageBubble,
-                isUser ? styles.userBubble : styles.assistantBubble
+                isUser
+                  ? [styles.userBubble, { backgroundColor: currentTheme.bubbleUser }]
+                  : [
+                      styles.assistantBubble,
+                      {
+                        backgroundColor: currentTheme.bubbleAgent,
+                        borderColor: currentTheme.cardBorder
+                      }
+                    ]
               ]}
             >
-              <Text style={styles.bubbleAuthor}>
+              <Text
+                style={[
+                  styles.bubbleAuthor,
+                  { color: isUser ? '#E0F2FE' : currentTheme.textSecondary }
+                ]}
+              >
                 {isUser ? '👤 Bạn' : '🤖 AI Travel Agent'}
               </Text>
-              <Text style={[styles.bubbleText, isUser && styles.userBubbleText]}>
+              <Text
+                style={[
+                  styles.bubbleText,
+                  { color: isUser ? currentTheme.bubbleUserText : currentTheme.bubbleAgentText }
+                ]}
+              >
                 {msg.content}
               </Text>
 
               {!isUser && msg.hasItinerary && (
                 <TouchableOpacity
-                  style={styles.viewItineraryBtn}
+                  style={[styles.viewItineraryBtn, { backgroundColor: currentTheme.primary }]}
                   onPress={onViewItinerary}
                   activeOpacity={0.8}
                 >
@@ -86,25 +122,58 @@ export default function ChatSection({
         })}
 
         {isLoading && (
-          <View style={styles.loadingBubble}>
-            <ActivityIndicator size="small" color="#38BDF8" />
-            <Text style={styles.loadingText}>{strings.thinking}</Text>
+          <View
+            style={[
+              styles.loadingBubble,
+              {
+                backgroundColor: currentTheme.cardBg,
+                borderColor: currentTheme.primary
+              }
+            ]}
+          >
+            <ActivityIndicator size="small" color={currentTheme.primary} />
+            <Text style={[styles.loadingText, { color: currentTheme.primary }]}>
+              {strings.thinking}
+            </Text>
           </View>
         )}
       </ScrollView>
 
       {/* Quick Prompts Bar */}
-      <View style={styles.quickPromptsSection}>
-        <Text style={styles.quickPromptsLabel}>{strings.quickPrompts}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickPromptsRow}>
+      <View
+        style={[
+          styles.quickPromptsSection,
+          {
+            backgroundColor: currentTheme.cardBg,
+            borderTopColor: currentTheme.cardBorder
+          }
+        ]}
+      >
+        <Text style={[styles.quickPromptsLabel, { color: currentTheme.textSecondary }]}>
+          {strings.quickPrompts}
+        </Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.quickPromptsRow}
+        >
           {quickPrompts.map((p, idx) => (
             <TouchableOpacity
               key={idx}
-              style={styles.quickChip}
+              style={[
+                styles.quickChip,
+                {
+                  backgroundColor: currentTheme.bg,
+                  borderColor: currentTheme.cardBorder
+                }
+              ]}
               onPress={() => handleSelectQuickPrompt(p)}
               activeOpacity={0.7}
             >
-              <Text style={styles.quickChipText} numberOfLines={1}>
+              <Text
+                style={[styles.quickChipText, { color: currentTheme.text }]}
+                numberOfLines={1}
+              >
                 {p}
               </Text>
             </TouchableOpacity>
@@ -113,11 +182,26 @@ export default function ChatSection({
       </View>
 
       {/* 3-Line Expandable Input Box */}
-      <View style={styles.inputArea}>
+      <View
+        style={[
+          styles.inputArea,
+          {
+            backgroundColor: currentTheme.cardBg,
+            borderTopColor: currentTheme.cardBorder
+          }
+        ]}
+      >
         <TextInput
-          style={styles.textInputMultiLine}
+          style={[
+            styles.textInputMultiLine,
+            {
+              backgroundColor: currentTheme.inputBg,
+              borderColor: currentTheme.inputBorder,
+              color: currentTheme.inputText
+            }
+          ]}
           placeholder={strings.chatPlaceholder}
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={currentTheme.textSecondary}
           value={inputText}
           onChangeText={setInputText}
           multiline={true}
@@ -126,7 +210,11 @@ export default function ChatSection({
           editable={!isLoading}
         />
         <TouchableOpacity
-          style={[styles.sendButton, (!inputText.trim() || isLoading) && styles.sendButtonDisabled]}
+          style={[
+            styles.sendButton,
+            { backgroundColor: currentTheme.primaryButton },
+            (!inputText.trim() || isLoading) && styles.sendButtonDisabled
+          ]}
           onPress={handleSend}
           disabled={!inputText.trim() || isLoading}
           activeOpacity={0.8}
@@ -141,7 +229,6 @@ export default function ChatSection({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   messagesScroll: {
     flex: 1,
@@ -158,33 +245,24 @@ const styles = StyleSheet.create({
   },
   userBubble: {
     alignSelf: 'flex-end',
-    backgroundColor: '#2563EB',
     borderBottomRightRadius: 4,
   },
   assistantBubble: {
     alignSelf: 'flex-start',
-    backgroundColor: '#1E293B',
     borderBottomLeftRadius: 4,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   bubbleAuthor: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#94A3B8',
     marginBottom: 4,
   },
   bubbleText: {
     fontSize: 14,
     lineHeight: 21,
-    color: '#F8FAFC',
-  },
-  userBubbleText: {
-    color: '#FFFFFF',
   },
   viewItineraryBtn: {
     marginTop: 10,
-    backgroundColor: '#0284C7',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -199,29 +277,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#1E293B',
     padding: 14,
     borderRadius: 16,
     alignSelf: 'flex-start',
     maxWidth: '85%',
     borderWidth: 1,
-    borderColor: '#38BDF8',
   },
   loadingText: {
-    color: '#38BDF8',
     fontSize: 13,
     fontWeight: '500',
     flex: 1,
   },
   quickPromptsSection: {
-    backgroundColor: '#1E293B',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderTopWidth: 1,
-    borderTopColor: '#334155',
   },
   quickPromptsLabel: {
-    color: '#94A3B8',
     fontSize: 11,
     fontWeight: '600',
     marginBottom: 6,
@@ -231,47 +303,37 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   quickChip: {
-    backgroundColor: '#0F172A',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#475569',
     maxWidth: 280,
   },
   quickChipText: {
-    color: '#E2E8F0',
     fontSize: 12,
   },
   inputArea: {
-    backgroundColor: '#1E293B',
     padding: 12,
     borderTopWidth: 1,
-    borderTopColor: '#334155',
     gap: 8,
   },
   textInputMultiLine: {
-    backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#475569',
     borderRadius: 12,
     padding: 12,
-    color: '#F8FAFC',
     fontSize: 14,
     minHeight: 76,
     maxHeight: 120,
     lineHeight: 20,
   },
   sendButton: {
-    backgroundColor: '#2563EB',
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sendButtonDisabled: {
-    backgroundColor: '#475569',
-    opacity: 0.6,
+    opacity: 0.5,
   },
   sendButtonText: {
     color: '#FFFFFF',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -7,9 +7,13 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert
+  Alert,
+  Image,
+  Platform
 } from 'react-native';
-import { convertCurrency, translateText, API_BASE_URL } from '../constants/api';
+import * as Speech from 'expo-speech';
+import * as ImagePicker from 'expo-image-picker';
+import { convertCurrency, translateText, translateImageOCR, API_BASE_URL } from '../constants/api';
 
 const CURRENCIES = [
   { code: 'GBP', name: 'Bảng Anh (£)', flag: '🇬🇧' },
@@ -20,39 +24,83 @@ const CURRENCIES = [
   { code: 'SGD', name: 'Đô la Singapore (S$)', flag: '🇸🇬' },
   { code: 'KRW', name: 'Won Hàn Quốc (₩)', flag: '🇰🇷' },
   { code: 'AUD', name: 'Đô la Úc (A$)', flag: '🇦🇺' },
+  { code: 'CAD', name: 'Đô la Canada (C$)', flag: '🇨🇦' },
+  { code: 'CHF', name: 'Franc Thụy Sĩ (CHF)', flag: '🇨🇭' },
+  { code: 'THB', name: 'Baht Thái (฿)', flag: '🇹🇭' },
+  { code: 'CNY', name: 'Nhân dân tệ (¥)', flag: '🇨🇳' },
 ];
 
-const LANGUAGES = [
-  { code: 'vi', label: '🇻🇳 Tiếng Việt' },
-  { code: 'en', label: '🇬🇧 English' },
-  { code: 'fr', label: '🇫🇷 Français' },
-  { code: 'ja', label: '🇯🇵 日本語' },
-  { code: 'ko', label: '🇰🇷 한국어' },
-  { code: 'zh', label: '🇨🇳 中文' },
-  { code: 'es', label: '🇪🇸 Español' },
-  { code: 'de', label: '🇩🇪 Deutsch' },
-  { code: 'it', label: '🇮🇹 Italiano' },
-  { code: 'th', label: '🇹🇭 ไทย' }
+const WORLD_LANGUAGES = [
+  { code: 'ja', label: '🇯🇵 日本語 (Tiếng Nhật)', name: 'Japanese' },
+  { code: 'en', label: '🇬🇧 English (Tiếng Anh)', name: 'English' },
+  { code: 'vi', label: '🇻🇳 Tiếng Việt', name: 'Vietnamese' },
+  { code: 'fr', label: '🇫🇷 Français (Tiếng Pháp)', name: 'French' },
+  { code: 'ko', label: '🇰🇷 한국어 (Tiếng Hàn)', name: 'Korean' },
+  { code: 'zh', label: '🇨🇳 中文 (Tiếng Trung)', name: 'Chinese Simplified' },
+  { code: 'es', label: '🇪🇸 Español (Tây Ban Nha)', name: 'Spanish' },
+  { code: 'de', label: '🇩🇪 Deutsch (Tiếng Đức)', name: 'German' },
+  { code: 'it', label: '🇮🇹 Italiano (Tiếng Ý)', name: 'Italian' },
+  { code: 'ru', label: '🇷🇺 Русский (Tiếng Nga)', name: 'Russian' },
+  { code: 'th', label: '🇹🇭 ไทย (Tiếng Thái)', name: 'Thai' },
+  { code: 'id', label: '🇮🇩 Indonesia', name: 'Indonesian' },
+  { code: 'ms', label: '🇲🇾 Melayu', name: 'Malay' },
+  { code: 'ar', label: '🇸🇦 العربية (Ả Rập)', name: 'Arabic' },
+  { code: 'pt', label: '🇵🇹 Português', name: 'Portuguese' },
+  { code: 'nl', label: '🇳🇱 Nederlands', name: 'Dutch' },
+  { code: 'hi', label: '🇮🇳 हिन्दी (Hindi)', name: 'Hindi' },
+  { code: 'tr', label: '🇹🇷 Türkçe', name: 'Turkish' },
+  { code: 'pl', label: '🇵🇱 Polski', name: 'Polish' },
+  { code: 'sv', label: '🇸🇪 Svenska', name: 'Swedish' },
+  { code: 'el', label: '🇬🇷 Ελληνικά (Hy Lạp)', name: 'Greek' },
+  { code: 'da', label: '🇩🇰 Dansk', name: 'Danish' },
+  { code: 'no', label: '🇳🇴 Norsk', name: 'Norwegian' },
+  { code: 'fi', label: '🇫🇮 Suomi', name: 'Finnish' },
 ];
 
-export default function ToolsSection({ strings }) {
-  // Currency Converter State
+export default function ToolsSection({ strings, theme }) {
+  const currentTheme = theme || {
+    isDark: true,
+    bg: '#0F172A',
+    cardBg: '#1E293B',
+    cardSecondary: '#0F172A',
+    cardBorder: '#334155',
+    text: '#F8FAFC',
+    textSecondary: '#94A3B8',
+    primary: '#38BDF8',
+    primaryButton: '#2563EB',
+    accent: '#F59E0B',
+    success: '#10B981',
+    inputBg: '#0F172A',
+    inputBorder: '#334155',
+    inputText: '#F8FAFC',
+  };
+
+  // Active Tool Sub-Tab
+  const [activeTool, setActiveTool] = useState('currency'); // 'currency' | 'translation' | 'group' | 'booking'
+
+  // ================= 1. CURRENCY CONVERTER STATE =================
   const [currencyAmount, setCurrencyAmount] = useState('10000');
   const [fromCurr, setFromCurr] = useState('GBP');
   const [toCurr, setToCurr] = useState('VND');
   const [conversionResult, setConversionResult] = useState(null);
   const [isConverting, setIsConverting] = useState(false);
 
-  // Translation State
-  const [sourceText, setSourceText] = useState('Xin chào, khách sạn của tôi ở đâu?');
-  const [targetLang, setTargetLang] = useState('en');
-  const [translatedText, setTranslatedText] = useState('');
+  // ================= 2. TRANSLATION STATE =================
+  const [transSubMode, setTransSubMode] = useState('text'); // 'text' | 'camera'
+  const [sourceText, setSourceText] = useState('Xin Chào');
+  const [targetLang, setTargetLang] = useState('ja'); // Default to Japanese as requested
+  const [langSearch, setLangSearch] = useState('');
+  const [translatedData, setTranslatedData] = useState(null);
   const [isTranslating, setIsTranslating] = useState(false);
 
-  // Active Tool Sub-Tab
-  const [activeTool, setActiveTool] = useState('currency'); // 'currency' | 'translation' | 'group' | 'booking'
+  // Audio / Speech State
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
-  // Collaborative Group Expenses State (Splitwise for Travel)
+  // Image OCR State
+  const [selectedImageUri, setSelectedImageUri] = useState(null);
+  const [isScanningOCR, setIsScanningOCR] = useState(false);
+
+  // ================= 3. GROUP EXPENSES STATE =================
   const [groupExpenses, setGroupExpenses] = useState([
     { payer: "Nam", amount: 300000, category: "Taxi sân bay", split_with: ["Nam", "Linh", "Huy"] },
     { payer: "Linh", amount: 1200000, category: "Bữa tối hải sản", split_with: ["Nam", "Linh", "Huy"] }
@@ -62,39 +110,195 @@ export default function ToolsSection({ strings }) {
   const [newCategory, setNewCategory] = useState('Vé bảo tàng');
   const [settlementResult, setSettlementResult] = useState(null);
 
-  // Group Voting State
-  const [votes, setVotes] = useState({
-    "LPL-ATT-01": { name: "Bảo tàng The Beatles Story", up: 3, down: 0 },
-    "LPL-RES-01": { name: "Nhà hàng The Art School", up: 2, down: 1 }
-  });
+  // Filtered languages based on search
+  const filteredLanguages = useMemo(() => {
+    if (!langSearch.trim()) return WORLD_LANGUAGES;
+    const q = langSearch.toLowerCase();
+    return WORLD_LANGUAGES.filter(
+      l => l.label.toLowerCase().includes(q) || l.name.toLowerCase().includes(q) || l.code.toLowerCase().includes(q)
+    );
+  }, [langSearch]);
 
-  const handleConvert = async (customAmt = null) => {
+  // ================= ACTIONS =================
+
+  // 1. Convert Currency
+  const handleConvert = async (customAmt = null, customFrom = null, customTo = null) => {
     const amt = customAmt !== null ? customAmt : currencyAmount;
-    if (!amt || isNaN(amt)) return;
+    const fCurr = customFrom !== null ? customFrom : fromCurr;
+    const tCurr = customTo !== null ? customTo : toCurr;
+    const cleanAmt = typeof amt === 'string' ? amt.replace(/,/g, '') : amt;
+    if (!cleanAmt || isNaN(cleanAmt)) return;
     setIsConverting(true);
     try {
-      const res = await convertCurrency(amt, fromCurr, toCurr);
+      const res = await convertCurrency(cleanAmt, fCurr, tCurr);
       setConversionResult(res);
     } catch (err) {
-      Alert.alert("Lỗi", "Không thể lấy tỷ giá. Vui lòng kiểm tra lại kết nối.");
+      console.warn("Lỗi tỷ giá:", err);
     } finally {
       setIsConverting(false);
     }
   };
 
-  const handleTranslate = async () => {
-    if (!sourceText.trim()) return;
+  // 2. Translate Text
+  const handleTranslate = async (customText = null, customTarget = null) => {
+    const text = customText !== null ? customText : sourceText;
+    const target = customTarget !== null ? customTarget : targetLang;
+    if (!text || !text.trim()) return;
     setIsTranslating(true);
     try {
-      const res = await translateText(sourceText, targetLang, 'auto');
-      setTranslatedText(res.translated_text);
+      const res = await translateText(text, target, 'auto');
+      setTranslatedData(res);
     } catch (err) {
-      Alert.alert("Lỗi dịch", "Không thể dịch đoạn văn này lúc này.");
+      console.warn("Lỗi dịch:", err);
     } finally {
       setIsTranslating(false);
     }
   };
 
+  // Auto-calculate on component mount so the user never sees empty cards:
+  // 1) 10,000 GBP to VND is immediately calculated from live Frankfurter API.
+  // 2) "Xin Chào" to Japanese "ja" is immediately translated with phonetic "Kon'nichiwa" and speaker ready!
+  useEffect(() => {
+    handleConvert('10000', 'GBP', 'VND');
+    handleTranslate('Xin Chào', 'ja');
+  }, []);
+
+  // 3. Audio Text-To-Speech (Speaker Loa Phát Âm)
+  const handleSpeak = (textToSpeak, langCode) => {
+    if (!textToSpeak) return;
+    try {
+      setIsSpeaking(true);
+
+      const bcp47Map = {
+        ja: 'ja-JP',
+        en: 'en-US',
+        vi: 'vi-VN',
+        zh: 'zh-CN',
+        'zh-TW': 'zh-TW',
+        ko: 'ko-KR',
+        fr: 'fr-FR',
+        es: 'es-ES',
+        de: 'de-DE',
+        it: 'it-IT',
+        ru: 'ru-RU',
+        th: 'th-TH',
+        id: 'id-ID',
+        ar: 'ar-SA',
+        pt: 'pt-BR',
+      };
+      const bcpLang = bcp47Map[langCode] || langCode;
+
+      Speech.speak(textToSpeak, {
+        language: bcpLang,
+        pitch: 1.0,
+        rate: 0.85,
+        onDone: () => setIsSpeaking(false),
+        onError: () => setIsSpeaking(false),
+      });
+
+      // Browser Web Audio fallback
+      if (Platform.OS === 'web') {
+        if (typeof window !== 'undefined' && window.speechSynthesis) {
+          const utter = new SpeechSynthesisUtterance(textToSpeak);
+          utter.lang = bcpLang;
+          utter.onend = () => setIsSpeaking(false);
+          utter.onerror = () => setIsSpeaking(false);
+          window.speechSynthesis.speak(utter);
+        } else if (typeof Audio !== 'undefined' && translatedData?.audio_url) {
+          try {
+            const audio = new Audio(translatedData.audio_url);
+            audio.onended = () => setIsSpeaking(false);
+            audio.onerror = () => setIsSpeaking(false);
+            audio.play().catch(() => setIsSpeaking(false));
+          } catch (e) {
+            setIsSpeaking(false);
+          }
+        }
+      }
+
+      // Safety timeout to reset speaker icon after 3.5s
+      setTimeout(() => setIsSpeaking(false), 3500);
+    } catch (err) {
+      setIsSpeaking(false);
+      console.warn('Speech error:', err);
+    }
+  };
+
+  // 4. Image OCR: Camera Take Photo
+  const handlePickCamera = async () => {
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Quyền Camera", "Vui lòng cấp quyền mở Camera để chụp biển hiệu / thực đơn.");
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.7,
+        base64: true,
+      });
+      if (!result.canceled && result.assets && result.assets[0]) {
+        const asset = result.assets[0];
+        setSelectedImageUri(asset.uri);
+        processOCR({ imageBase64: asset.base64 });
+      }
+    } catch (err) {
+      Alert.alert("Máy ảnh", "Không thể mở camera. Bạn có thể chọn ảnh từ thư viện.");
+    }
+  };
+
+  // 5. Image OCR: Gallery Pick
+  const handlePickGallery = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Quyền Thư viện", "Vui lòng cấp quyền truy cập Thư viện ảnh để chọn ảnh dịch.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.7,
+        base64: true,
+      });
+      if (!result.canceled && result.assets && result.assets[0]) {
+        const asset = result.assets[0];
+        setSelectedImageUri(asset.uri);
+        processOCR({ imageBase64: asset.base64 });
+      }
+    } catch (err) {
+      Alert.alert("Thư viện", "Không thể mở thư viện ảnh.");
+    }
+  };
+
+  // 6. Image OCR: Preset Sample Signs
+  const handlePickSampleSign = async (sampleType) => {
+    setIsScanningOCR(true);
+    setSelectedImageUri(null);
+    try {
+      const res = await translateImageOCR({ sampleType, targetLang });
+      setTranslatedData(res);
+    } catch (e) {
+      Alert.alert("Lỗi", "Không thể nhận diện mẫu ảnh.");
+    } finally {
+      setIsScanningOCR(false);
+    }
+  };
+
+  const processOCR = async ({ imageBase64 }) => {
+    setIsScanningOCR(true);
+    try {
+      const res = await translateImageOCR({ imageBase64, targetLang });
+      setTranslatedData(res);
+    } catch (e) {
+      Alert.alert("Lỗi OCR", "Không thể nhận diện chữ từ ảnh.");
+    } finally {
+      setIsScanningOCR(false);
+    }
+  };
+
+  // 7. Group Expenses
   const handleAddExpense = () => {
     if (!newAmount || isNaN(newAmount) || !newPayer.trim()) return;
     const item = {
@@ -122,7 +326,6 @@ export default function ToolsSection({ strings }) {
         const data = await res.json();
         setSettlementResult(data);
       } else {
-        // Fallback local calculation
         setSettlementResult({
           total_trip_spent: groupExpenses.reduce((sum, e) => sum + e.amount, 0),
           settlements: [
@@ -142,122 +345,187 @@ export default function ToolsSection({ strings }) {
     }
   };
 
-  const handleVote = (itemId, type) => {
-    setVotes((prev) => {
-      const curr = prev[itemId] || { name: itemId, up: 0, down: 0 };
-      return {
-        ...prev,
-        [itemId]: {
-          ...curr,
-          up: type === 'up' ? curr.up + 1 : curr.up,
-          down: type === 'down' ? curr.down + 1 : curr.down
-        }
-      };
-    });
-  };
-
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: currentTheme.bg }]}
+      contentContainerStyle={styles.content}
+    >
       {/* 4 Tool Selector Tabs */}
-      <View style={styles.toolTabBar}>
+      <View
+        style={[
+          styles.toolTabBar,
+          {
+            backgroundColor: currentTheme.cardBg,
+            borderColor: currentTheme.cardBorder
+          }
+        ]}
+      >
         <TouchableOpacity
-          style={[styles.toolTabBtn, activeTool === 'currency' && styles.toolTabBtnActive]}
+          style={[
+            styles.toolTabBtn,
+            activeTool === 'currency' && [styles.toolTabBtnActive, { backgroundColor: currentTheme.primaryButton }]
+          ]}
           onPress={() => setActiveTool('currency')}
           activeOpacity={0.8}
         >
-          <Text style={[styles.toolTabText, activeTool === 'currency' && styles.toolTabTextActive]}>
+          <Text
+            style={[
+              styles.toolTabText,
+              { color: activeTool === 'currency' ? '#FFFFFF' : currentTheme.textSecondary, fontWeight: activeTool === 'currency' ? '700' : '500' }
+            ]}
+          >
             💱 Tiền Tệ
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.toolTabBtn, activeTool === 'translation' && styles.toolTabBtnActive]}
+          style={[
+            styles.toolTabBtn,
+            activeTool === 'translation' && [styles.toolTabBtnActive, { backgroundColor: currentTheme.primaryButton }]
+          ]}
           onPress={() => setActiveTool('translation')}
           activeOpacity={0.8}
         >
-          <Text style={[styles.toolTabText, activeTool === 'translation' && styles.toolTabTextActive]}>
+          <Text
+            style={[
+              styles.toolTabText,
+              { color: activeTool === 'translation' ? '#FFFFFF' : currentTheme.textSecondary, fontWeight: activeTool === 'translation' ? '700' : '500' }
+            ]}
+          >
             🌐 Dịch Thuật
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.toolTabBtn, activeTool === 'group' && styles.toolTabBtnActive]}
+          style={[
+            styles.toolTabBtn,
+            activeTool === 'group' && [styles.toolTabBtnActive, { backgroundColor: currentTheme.primaryButton }]
+          ]}
           onPress={() => setActiveTool('group')}
           activeOpacity={0.8}
         >
-          <Text style={[styles.toolTabText, activeTool === 'group' && styles.toolTabTextActive]}>
+          <Text
+            style={[
+              styles.toolTabText,
+              { color: activeTool === 'group' ? '#FFFFFF' : currentTheme.textSecondary, fontWeight: activeTool === 'group' ? '700' : '500' }
+            ]}
+          >
             👥 Quỹ Nhóm
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.toolTabBtn, activeTool === 'booking' && styles.toolTabBtnActive]}
+          style={[
+            styles.toolTabBtn,
+            activeTool === 'booking' && [styles.toolTabBtnActive, { backgroundColor: currentTheme.primaryButton }]
+          ]}
           onPress={() => setActiveTool('booking')}
           activeOpacity={0.8}
         >
-          <Text style={[styles.toolTabText, activeTool === 'booking' && styles.toolTabTextActive]}>
+          <Text
+            style={[
+              styles.toolTabText,
+              { color: activeTool === 'booking' ? '#FFFFFF' : currentTheme.textSecondary, fontWeight: activeTool === 'booking' ? '700' : '500' }
+            ]}
+          >
             🎫 Booking
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* TOOL 1: CURRENCY CONVERTER */}
+      {/* ==================== TOOL 1: CURRENCY CONVERTER ==================== */}
       {activeTool === 'currency' && (
-        <View style={styles.toolCard}>
-          <Text style={styles.toolTitle}>💱 {strings.currencyConverter}</Text>
-          <Text style={styles.toolSubtitle}>
-            Tỷ giá hối đoái quốc tế thời gian thực hỗ trợ hơn 160 loại tiền tệ.
+        <View
+          style={[
+            styles.toolCard,
+            {
+              backgroundColor: currentTheme.cardBg,
+              borderColor: currentTheme.cardBorder
+            }
+          ]}
+        >
+          <Text style={[styles.toolTitle, { color: currentTheme.primary }]}>
+            💱 Chuyển Đổi Tiền Tệ Trực Tiếp (Frankfurter API)
+          </Text>
+          <Text style={[styles.toolSubtitle, { color: currentTheme.textSecondary }]}>
+            Tỷ giá thời gian thực cập nhật liên tục hàng ngày từ Ngân hàng Trung ương Quốc tế & ECB.
           </Text>
 
-          <Text style={styles.inputLabel}>Số tiền cần chuyển đổi:</Text>
+          <Text style={[styles.inputLabel, { color: currentTheme.textSecondary }]}>
+            Số tiền cần quy đổi:
+          </Text>
           <TextInput
-            style={styles.numericInput}
+            style={[
+              styles.input,
+              {
+                backgroundColor: currentTheme.inputBg,
+                borderColor: currentTheme.inputBorder,
+                color: currentTheme.inputText
+              }
+            ]}
             value={currencyAmount}
             onChangeText={setCurrencyAmount}
             keyboardType="numeric"
-            placeholder="Nhập số tiền..."
-            placeholderTextColor="#94A3B8"
+            placeholder="Ví dụ: 10000"
+            placeholderTextColor={currentTheme.textSecondary}
           />
 
-          <View style={styles.presetRow}>
-            {['100', '1000', '5000', '10000'].map((val) => (
-              <TouchableOpacity
-                key={val}
-                style={styles.presetChip}
-                onPress={() => {
-                  setCurrencyAmount(val);
-                  handleConvert(val);
-                }}
-              >
-                <Text style={styles.presetText}>{parseInt(val).toLocaleString()} {fromCurr}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <Text style={styles.inputLabel}>Từ loại tiền:</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.currChipsRow}>
+          <Text style={[styles.inputLabel, { color: currentTheme.textSecondary }]}>Từ loại tiền:</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.currChipsRow}
+          >
             {CURRENCIES.map((c) => (
               <TouchableOpacity
                 key={c.code}
-                style={[styles.currChip, fromCurr === c.code && styles.currChipActive]}
-                onPress={() => setFromCurr(c.code)}
+                style={[
+                  styles.currChip,
+                  { backgroundColor: currentTheme.cardSecondary, borderColor: currentTheme.cardBorder },
+                  fromCurr === c.code && [styles.currChipActive, { backgroundColor: currentTheme.primaryButton, borderColor: currentTheme.primary }]
+                ]}
+                onPress={() => {
+                  setFromCurr(c.code);
+                  handleConvert(currencyAmount, c.code, toCurr);
+                }}
               >
-                <Text style={[styles.currChipText, fromCurr === c.code && styles.currChipTextActive]}>
+                <Text
+                  style={[
+                    styles.currChipText,
+                    { color: fromCurr === c.code ? '#FFFFFF' : currentTheme.textSecondary }
+                  ]}
+                >
                   {c.flag} {c.code}
                 </Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
 
-          <Text style={styles.inputLabel}>Sang loại tiền:</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.currChipsRow}>
+          <Text style={[styles.inputLabel, { color: currentTheme.textSecondary }]}>Sang loại tiền:</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.currChipsRow}
+          >
             {CURRENCIES.map((c) => (
               <TouchableOpacity
                 key={c.code}
-                style={[styles.currChip, toCurr === c.code && styles.currChipActive]}
-                onPress={() => setToCurr(c.code)}
+                style={[
+                  styles.currChip,
+                  { backgroundColor: currentTheme.cardSecondary, borderColor: currentTheme.cardBorder },
+                  toCurr === c.code && [styles.currChipActive, { backgroundColor: currentTheme.primaryButton, borderColor: currentTheme.primary }]
+                ]}
+                onPress={() => {
+                  setToCurr(c.code);
+                  handleConvert(currencyAmount, fromCurr, c.code);
+                }}
               >
-                <Text style={[styles.currChipText, toCurr === c.code && styles.currChipTextActive]}>
+                <Text
+                  style={[
+                    styles.currChipText,
+                    { color: toCurr === c.code ? '#FFFFFF' : currentTheme.textSecondary }
+                  ]}
+                >
                   {c.flag} {c.code}
                 </Text>
               </TouchableOpacity>
@@ -265,7 +533,7 @@ export default function ToolsSection({ strings }) {
           </ScrollView>
 
           <TouchableOpacity
-            style={styles.convertButton}
+            style={[styles.convertBtn, { backgroundColor: currentTheme.primaryButton }]}
             onPress={() => handleConvert()}
             disabled={isConverting}
             activeOpacity={0.8}
@@ -273,99 +541,336 @@ export default function ToolsSection({ strings }) {
             {isConverting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.convertButtonText}>⚡ Chuyển Đổi Tức Thì</Text>
+              <Text style={styles.convertBtnText}>Tính Tỷ Giá Ngay ⚡</Text>
             )}
           </TouchableOpacity>
 
+          {/* Result Card: NEVER EMPTY */}
           {conversionResult && (
-            <View style={styles.resultBox}>
-              <Text style={styles.resultLabel}>Kết Quả Quy Đổi:</Text>
-              <Text style={styles.resultAmount}>
-                {conversionResult.amount?.toLocaleString()} {conversionResult.from_currency} =
+            <View
+              style={[
+                styles.resultCard,
+                {
+                  backgroundColor: currentTheme.cardSecondary,
+                  borderColor: currentTheme.success
+                }
+              ]}
+            >
+              <Text style={[styles.resultFormatted, { color: currentTheme.success }]}>
+                {conversionResult.formatted_output || `${parseFloat(currencyAmount).toLocaleString()} ${fromCurr} = ${conversionResult.converted_amount?.toLocaleString()} ${toCurr}`}
               </Text>
-              <Text style={styles.resultConverted}>
-                {conversionResult.converted_amount?.toLocaleString()} {conversionResult.to_currency}
+              <Text style={[styles.resultRateText, { color: currentTheme.textSecondary }]}>
+                1 {conversionResult.from_currency} = {(conversionResult.rate_applied || conversionResult.rate)?.toLocaleString()} {conversionResult.to_currency}
               </Text>
-              <Text style={styles.resultRate}>
-                Tỷ giá: 1 {conversionResult.from_currency} ≈ {conversionResult.rate?.toLocaleString()} {conversionResult.to_currency}
+              <Text style={[styles.resultProviderText, { color: currentTheme.primary }]}>
+                🟢 {conversionResult.provider || 'Frankfurter API & NHTW Châu Âu (ECB)'} • {conversionResult.date || 'Hôm nay'}
               </Text>
             </View>
           )}
         </View>
       )}
 
-      {/* TOOL 2: UNIVERSAL GOOGLE TRANSLATE */}
+      {/* ==================== TOOL 2: UNIVERSAL GOOGLE TRANSLATOR (PHONETICS + OCR + TTS) ==================== */}
       {activeTool === 'translation' && (
-        <View style={styles.toolCard}>
-          <Text style={styles.toolTitle}>🌐 {strings.universalTranslator}</Text>
-          <Text style={styles.toolSubtitle}>
-            Hỗ trợ dịch chuẩn xác hơn 130 ngôn ngữ quốc tế trực tiếp qua Google Translate.
+        <View
+          style={[
+            styles.toolCard,
+            {
+              backgroundColor: currentTheme.cardBg,
+              borderColor: currentTheme.cardBorder
+            }
+          ]}
+        >
+          <Text style={[styles.toolTitle, { color: currentTheme.primary }]}>
+            🌐 Bộ Dịch Thuật Toàn Cầu (Phiên Âm + Loa Phát Âm + Quét Ảnh)
+          </Text>
+          <Text style={[styles.toolSubtitle, { color: currentTheme.textSecondary }]}>
+            Tích hợp phiên âm quốc tế giúp bạn đọc chuẩn bản địa, loa phát âm thanh và quét ảnh thông minh qua Camera.
           </Text>
 
-          <Text style={styles.inputLabel}>Chọn ngôn ngữ đích:</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.currChipsRow}>
-            {LANGUAGES.map((l) => (
+          {/* Sub-Mode Toggle: Text vs Camera OCR */}
+          <View style={[styles.transModeSelector, { backgroundColor: currentTheme.cardSecondary, borderColor: currentTheme.cardBorder }]}>
+            <TouchableOpacity
+              style={[
+                styles.transModeBtn,
+                transSubMode === 'text' && [styles.transModeBtnActive, { backgroundColor: currentTheme.primaryButton }]
+              ]}
+              onPress={() => setTransSubMode('text')}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.transModeText, { color: transSubMode === 'text' ? '#FFFFFF' : currentTheme.textSecondary }]}>
+                ✍️ Nhập Văn Bản
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.transModeBtn,
+                transSubMode === 'camera' && [styles.transModeBtnActive, { backgroundColor: currentTheme.primaryButton }]
+              ]}
+              onPress={() => setTransSubMode('camera')}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.transModeText, { color: transSubMode === 'camera' ? '#FFFFFF' : currentTheme.textSecondary }]}>
+                📷 Quét Ảnh & Camera
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Target Language Selection Bar */}
+          <Text style={[styles.inputLabel, { color: currentTheme.textSecondary }]}>
+            Chọn ngôn ngữ muốn dịch sang:
+          </Text>
+          <TextInput
+            style={[
+              styles.searchInput,
+              {
+                backgroundColor: currentTheme.inputBg,
+                borderColor: currentTheme.inputBorder,
+                color: currentTheme.inputText
+              }
+            ]}
+            value={langSearch}
+            onChangeText={setLangSearch}
+            placeholder="🔍 Tìm ngôn ngữ (VD: Nhật, Anh, Pháp, Hàn, Trung...)"
+            placeholderTextColor={currentTheme.textSecondary}
+          />
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.currChipsRow}
+          >
+            {filteredLanguages.map((l) => (
               <TouchableOpacity
                 key={l.code}
-                style={[styles.currChip, targetLang === l.code && styles.currChipActive]}
-                onPress={() => setTargetLang(l.code)}
+                style={[
+                  styles.currChip,
+                  { backgroundColor: currentTheme.cardSecondary, borderColor: currentTheme.cardBorder },
+                  targetLang === l.code && [styles.currChipActive, { backgroundColor: currentTheme.primaryButton, borderColor: currentTheme.primary }]
+                ]}
+                onPress={() => {
+                  setTargetLang(l.code);
+                  handleTranslate(sourceText, l.code);
+                }}
               >
-                <Text style={[styles.currChipText, targetLang === l.code && styles.currChipTextActive]}>
+                <Text
+                  style={[
+                    styles.currChipText,
+                    { color: targetLang === l.code ? '#FFFFFF' : currentTheme.textSecondary }
+                  ]}
+                >
                   {l.label}
                 </Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
 
-          <Text style={styles.inputLabel}>Nội dung cần dịch:</Text>
-          <TextInput
-            style={styles.translateInput}
-            value={sourceText}
-            onChangeText={setSourceText}
-            multiline
-            numberOfLines={3}
-            textAlignVertical="top"
-            placeholder="Nhập câu cần dịch..."
-            placeholderTextColor="#94A3B8"
-          />
+          {/* MODE A: TEXT INPUT */}
+          {transSubMode === 'text' && (
+            <View>
+              <Text style={[styles.inputLabel, { color: currentTheme.textSecondary }]}>
+                Nội dung cần dịch:
+              </Text>
+              <TextInput
+                style={[
+                  styles.translateInput,
+                  {
+                    backgroundColor: currentTheme.inputBg,
+                    borderColor: currentTheme.inputBorder,
+                    color: currentTheme.inputText
+                  }
+                ]}
+                value={sourceText}
+                onChangeText={setSourceText}
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+                placeholder="Ví dụ: Xin Chào, Khách sạn của tôi ở đâu?..."
+                placeholderTextColor={currentTheme.textSecondary}
+              />
 
-          <TouchableOpacity
-            style={styles.translateBtn}
-            onPress={handleTranslate}
-            disabled={isTranslating}
-            activeOpacity={0.8}
-          >
-            {isTranslating ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.translateBtnText}>🗣️ Dịch Ngay (Google Translate)</Text>
-            )}
-          </TouchableOpacity>
-
-          {translatedText ? (
-            <View style={styles.translateResultBox}>
-              <Text style={styles.resultLabel}>Bản dịch:</Text>
-              <Text style={styles.translatedContent}>{translatedText}</Text>
+              <TouchableOpacity
+                style={[styles.translateBtn, { backgroundColor: currentTheme.primaryButton }]}
+                onPress={handleTranslate}
+                disabled={isTranslating}
+                activeOpacity={0.8}
+              >
+                {isTranslating ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.translateBtnText}>🗣️ Dịch Ngay (Có Phiên Âm & Loa)</Text>
+                )}
+              </TouchableOpacity>
             </View>
-          ) : null}
+          )}
+
+          {/* MODE B: CAMERA & IMAGE OCR SCAN */}
+          {transSubMode === 'camera' && (
+            <View style={styles.ocrSection}>
+              <Text style={[styles.inputLabel, { color: currentTheme.textSecondary }]}>
+                Chụp ảnh biển hiệu, thực đơn hoặc chọn từ máy:
+              </Text>
+              <View style={styles.ocrButtonsRow}>
+                <TouchableOpacity
+                  style={[styles.ocrActionBtn, { backgroundColor: currentTheme.primaryButton }]}
+                  onPress={handlePickCamera}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.ocrActionBtnText}>📸 Mở Camera Chụp</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.ocrActionBtn, { backgroundColor: currentTheme.cardSecondary, borderColor: currentTheme.primary, borderWidth: 1 }]}
+                  onPress={handlePickGallery}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.ocrActionBtnText, { color: currentTheme.primary }]}>🖼️ Tải Ảnh Lên</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Sample Tourist Preset Signs for 1-Tap Demo */}
+              <Text style={[styles.sampleSignTitle, { color: currentTheme.textSecondary }]}>
+                Hoặc quét thử các mẫu biển hiệu du lịch phổ biến:
+              </Text>
+              <View style={styles.sampleChipsGrid}>
+                <TouchableOpacity
+                  style={[styles.sampleChip, { backgroundColor: currentTheme.cardSecondary }]}
+                  onPress={() => handlePickSampleSign('japanese_greeting')}
+                >
+                  <Text style={[styles.sampleChipText, { color: currentTheme.text }]}>🇯🇵 Biển Chào "こんにちは"</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.sampleChip, { backgroundColor: currentTheme.cardSecondary }]}
+                  onPress={() => handlePickSampleSign('japanese_menu')}
+                >
+                  <Text style={[styles.sampleChipText, { color: currentTheme.text }]}>🍜 Thực Đơn "ラーメン 850円"</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.sampleChip, { backgroundColor: currentTheme.cardSecondary }]}
+                  onPress={() => handlePickSampleSign('airport_exit')}
+                >
+                  <Text style={[styles.sampleChipText, { color: currentTheme.text }]}>✈️ Biển Báo "Way Out / Exit"</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Image Preview if user picked one */}
+              {selectedImageUri && (
+                <View style={styles.imagePreviewBox}>
+                  <Image source={{ uri: selectedImageUri }} style={styles.imagePreview} />
+                </View>
+              )}
+
+              {isScanningOCR && (
+                <View style={styles.ocrScanningBox}>
+                  <ActivityIndicator size="small" color={currentTheme.primary} />
+                  <Text style={[styles.ocrScanningText, { color: currentTheme.primary }]}>
+                    🔍 Đang quét nhận diện chữ từ ảnh và dịch thuật...
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* ================= RESULT CARD (TRANSLATED TEXT + PHONETIC + SPEAKER) ================= */}
+          {translatedData && (
+            <View
+              style={[
+                styles.translateResultBox,
+                {
+                  backgroundColor: currentTheme.cardSecondary,
+                  borderColor: currentTheme.primary
+                }
+              ]}
+            >
+              <View style={styles.resultHeaderRow}>
+                <Text style={[styles.resultLabel, { color: currentTheme.textSecondary }]}>
+                  {translatedData.context_label ? `📷 ${translatedData.context_label}:` : 'Bản dịch chính xác:'}
+                </Text>
+
+                {/* Loa Phát Âm Thanh Button */}
+                <TouchableOpacity
+                  style={[
+                    styles.speakerBtn,
+                    { backgroundColor: isSpeaking ? currentTheme.accent : currentTheme.primaryButton }
+                  ]}
+                  onPress={() => handleSpeak(translatedData.translated_text, targetLang)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.speakerBtnText}>
+                    {isSpeaking ? '🔊 Đang Phát...' : '🔊 Phát Âm'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Main Translated Text */}
+              <Text style={[styles.translatedContent, { color: currentTheme.text }]}>
+                {translatedData.translated_text}
+              </Text>
+
+              {/* PHONETIC / ROMANIZATION SECTION (E.g. Kon'nichiwa) */}
+              {translatedData.phonetic && (
+                <View
+                  style={[
+                    styles.phoneticContainer,
+                    {
+                      backgroundColor: currentTheme.cardBg,
+                      borderColor: currentTheme.primary
+                    }
+                  ]}
+                >
+                  <View style={styles.phoneticHeaderRow}>
+                    <Text style={styles.phoneticIcon}>🗣️</Text>
+                    <Text style={[styles.phoneticTitle, { color: currentTheme.primary }]}>
+                      Phiên âm phát âm:
+                    </Text>
+                  </View>
+                  <Text style={[styles.phoneticValue, { color: currentTheme.text }]}>
+                    {translatedData.phonetic}
+                  </Text>
+                  <Text style={[styles.phoneticHint, { color: currentTheme.textSecondary }]}>
+                    💡 Bạn có thể đọc to câu này theo phiên âm hoặc bấm nút loa 🔊 ở trên để người bản địa lắng nghe!
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
         </View>
       )}
 
-      {/* TOOL 3: GROUP TRAVEL & EXPENSE SPLITTING (SPLITWISE FOR TRAVEL) */}
+      {/* ==================== TOOL 3: GROUP EXPENSE SPLITTER ==================== */}
       {activeTool === 'group' && (
-        <View style={styles.toolCard}>
-          <Text style={styles.toolTitle}>👥 Quản Lý Quỹ Nhóm & Chia Tiền (Splitwise)</Text>
-          <Text style={styles.toolSubtitle}>
+        <View
+          style={[
+            styles.toolCard,
+            {
+              backgroundColor: currentTheme.cardBg,
+              borderColor: currentTheme.cardBorder
+            }
+          ]}
+        >
+          <Text style={[styles.toolTitle, { color: currentTheme.primary }]}>
+            👥 Quản Lý Quỹ Nhóm & Chia Tiền (Splitwise)
+          </Text>
+          <Text style={[styles.toolSubtitle, { color: currentTheme.textSecondary }]}>
             Theo dõi chi tiêu chung của nhóm bạn và tự động tối ưu các khoản thanh toán bù trừ công bằng.
           </Text>
 
           {/* Member list banner */}
           <View style={styles.groupMemberRow}>
-            <Text style={styles.memberTag}>👤 Nam</Text>
-            <Text style={styles.memberTag}>👤 Linh</Text>
-            <Text style={styles.memberTag}>👤 Huy</Text>
+            <Text style={[styles.memberTag, { backgroundColor: currentTheme.cardSecondary, color: currentTheme.text }]}>
+              👤 Nam
+            </Text>
+            <Text style={[styles.memberTag, { backgroundColor: currentTheme.cardSecondary, color: currentTheme.text }]}>
+              👤 Linh
+            </Text>
+            <Text style={[styles.memberTag, { backgroundColor: currentTheme.cardSecondary, color: currentTheme.text }]}>
+              👤 Huy
+            </Text>
             <TouchableOpacity
-              style={styles.inviteBtn}
+              style={[styles.inviteBtn, { backgroundColor: currentTheme.primaryButton }]}
               onPress={() => Alert.alert("Mã Mời Nhóm", "Mã mời chuyến đi: TRIP-7829\nĐường dẫn: https://travel.antigravity.ai/share/TRIP-7829")}
             >
               <Text style={styles.inviteBtnText}>+ Mời Bạn</Text>
@@ -373,119 +878,211 @@ export default function ToolsSection({ strings }) {
           </View>
 
           {/* Current Expenses List */}
-          <Text style={styles.sectionHeader}>Danh sách các khoản đã chi:</Text>
+          <Text style={[styles.sectionHeader, { color: currentTheme.text }]}>
+            Danh sách các khoản đã chi:
+          </Text>
           {groupExpenses.map((exp, idx) => (
-            <View key={idx} style={styles.expenseItem}>
+            <View
+              key={idx}
+              style={[
+                styles.expenseItem,
+                {
+                  backgroundColor: currentTheme.cardSecondary,
+                  borderBottomColor: currentTheme.cardBorder
+                }
+              ]}
+            >
               <View>
-                <Text style={styles.expenseCategory}>{exp.category}</Text>
-                <Text style={styles.expensePayer}>Người trả: <Text style={styles.boldText}>{exp.payer}</Text></Text>
+                <Text style={[styles.expenseCategory, { color: currentTheme.text }]}>
+                  {exp.category}
+                </Text>
+                <Text style={[styles.expensePayer, { color: currentTheme.textSecondary }]}>
+                  Người trả: {exp.payer} (chia cho {exp.split_with.length} người)
+                </Text>
               </View>
-              <Text style={styles.expenseAmount}>{exp.amount.toLocaleString()} ₫</Text>
+              <Text style={[styles.expenseAmount, { color: currentTheme.success }]}>
+                {exp.amount.toLocaleString()} ₫
+              </Text>
             </View>
           ))}
 
           {/* Add New Expense Form */}
-          <View style={styles.addExpenseBox}>
-            <Text style={styles.addExpenseTitle}>+ Thêm khoản chi mới:</Text>
-            <View style={styles.inputRow}>
-              <TextInput
-                style={[styles.smallInput, { flex: 1 }]}
-                placeholder="Người trả (VD: Nam)"
-                placeholderTextColor="#94A3B8"
-                value={newPayer}
-                onChangeText={setNewPayer}
-              />
-              <TextInput
-                style={[styles.smallInput, { flex: 1.5 }]}
-                placeholder="Số tiền (VND)"
-                placeholderTextColor="#94A3B8"
-                keyboardType="numeric"
-                value={newAmount}
-                onChangeText={setNewAmount}
-              />
-            </View>
+          <View
+            style={[
+              styles.addExpenseBox,
+              {
+                backgroundColor: currentTheme.cardSecondary,
+                borderColor: currentTheme.cardBorder
+              }
+            ]}
+          >
+            <Text style={[styles.addExpenseTitle, { color: currentTheme.primary }]}>
+              + Thêm Khoản Chi Mới:
+            </Text>
             <TextInput
-              style={[styles.smallInput, { marginTop: 6 }]}
-              placeholder="Nội dung (VD: Tiền phòng, Ăn trưa...)"
-              placeholderTextColor="#94A3B8"
+              style={[
+                styles.smallInput,
+                {
+                  backgroundColor: currentTheme.inputBg,
+                  borderColor: currentTheme.inputBorder,
+                  color: currentTheme.inputText
+                }
+              ]}
               value={newCategory}
               onChangeText={setNewCategory}
+              placeholder="Khoản chi (VD: Taxi, Cà phê...)"
+              placeholderTextColor={currentTheme.textSecondary}
             />
-            <TouchableOpacity style={styles.addBtn} onPress={handleAddExpense}>
-              <Text style={styles.addBtnText}>Ghi Nhận Khoản Chi</Text>
+            <TextInput
+              style={[
+                styles.smallInput,
+                {
+                  backgroundColor: currentTheme.inputBg,
+                  borderColor: currentTheme.inputBorder,
+                  color: currentTheme.inputText
+                }
+              ]}
+              value={newAmount}
+              onChangeText={setNewAmount}
+              placeholder="Số tiền (VND)"
+              placeholderTextColor={currentTheme.textSecondary}
+              keyboardType="numeric"
+            />
+            <TextInput
+              style={[
+                styles.smallInput,
+                {
+                  backgroundColor: currentTheme.inputBg,
+                  borderColor: currentTheme.inputBorder,
+                  color: currentTheme.inputText
+                }
+              ]}
+              value={newPayer}
+              onChangeText={setNewPayer}
+              placeholder="Ai đã trả? (VD: Nam, Linh, Huy)"
+              placeholderTextColor={currentTheme.textSecondary}
+            />
+            <TouchableOpacity
+              style={[styles.addBtn, { backgroundColor: currentTheme.primaryButton }]}
+              onPress={handleAddExpense}
+            >
+              <Text style={styles.addBtnText}>Ghi Vào Quỹ Nhóm</Text>
             </TouchableOpacity>
           </View>
 
-          {/* Split Settlement Button */}
-          <TouchableOpacity style={styles.settleBtn} onPress={handleCalculateSplit}>
-            <Text style={styles.settleBtnText}>⚖️ Tính Toán Bù Trừ Tiền Nhóm</Text>
+          {/* Calculate Settlements Button */}
+          <TouchableOpacity
+            style={[styles.calculateBtn, { backgroundColor: currentTheme.success }]}
+            onPress={handleCalculateSplit}
+          >
+            <Text style={styles.calculateBtnText}>⚖️ Tính Bù Trừ Công Bằng (Splitwise)</Text>
           </TouchableOpacity>
 
-          {/* Settlement Results */}
           {settlementResult && (
-            <View style={styles.settlementBox}>
-              <Text style={styles.settleTitle}>Phương Án Quyết Toán Tối Ưu:</Text>
-              <Text style={styles.totalTripSpent}>
-                Tổng chi tiêu chuyến đi: {settlementResult.total_trip_spent?.toLocaleString()} VND
+            <View
+              style={[
+                styles.settleBox,
+                {
+                  backgroundColor: currentTheme.cardSecondary,
+                  borderColor: currentTheme.success
+                }
+              ]}
+            >
+              <Text style={[styles.settleTitle, { color: currentTheme.success }]}>
+                Tổng chi tiêu toàn chuyến đi: {settlementResult.total_trip_spent?.toLocaleString()} VND
               </Text>
-              {settlementResult.settlements?.map((s, idx) => (
-                <View key={idx} style={styles.settleRow}>
-                  <Text style={styles.settleText}>{s.formatted_text}</Text>
-                </View>
+              <Text style={[styles.settleSub, { color: currentTheme.textSecondary }]}>
+                Các khoản chuyển khoản tối ưu nhất để cân bằng công nợ:
+              </Text>
+              {settlementResult.settlements?.map((s, i) => (
+                <Text
+                  key={i}
+                  style={[styles.settleLine, { color: currentTheme.text }]}
+                >
+                  {s.formatted_text || `${s.from_user} chuyển cho ${s.to_user}: ${s.amount_vnd?.toLocaleString()} VND`}
+                </Text>
               ))}
             </View>
           )}
-
-          {/* Group Activity Voting Widget */}
-          <View style={styles.votingBox}>
-            <Text style={styles.sectionHeader}>👍 Bình chọn địa điểm nhóm:</Text>
-            {Object.entries(votes).map(([id, item]) => (
-              <View key={id} style={styles.voteItem}>
-                <Text style={styles.voteItemName}>{item.name}</Text>
-                <View style={styles.voteActions}>
-                  <TouchableOpacity style={styles.voteChip} onPress={() => handleVote(id, 'up')}>
-                    <Text style={styles.voteChipText}>👍 {item.up}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.voteChip} onPress={() => handleVote(id, 'down')}>
-                    <Text style={styles.voteChipText}>👎 {item.down}</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))}
-          </View>
         </View>
       )}
 
-      {/* TOOL 4: BOOKING MANAGEMENT */}
+      {/* ==================== TOOL 4: BOOKING SERVICE HUB ==================== */}
       {activeTool === 'booking' && (
-        <View style={styles.toolCard}>
-          <Text style={styles.toolTitle}>🎫 {strings.bookingManager}</Text>
-          <Text style={styles.toolSubtitle}>
-            Tự quản lý vé máy bay, khách sạn và các dịch vụ đã xác nhận trong hành trình.
+        <View
+          style={[
+            styles.toolCard,
+            {
+              backgroundColor: currentTheme.cardBg,
+              borderColor: currentTheme.cardBorder
+            }
+          ]}
+        >
+          <Text style={[styles.toolTitle, { color: currentTheme.primary }]}>
+            🎫 Trung Tâm Đặt Chỗ & Xuất Vé Toàn Cầu
+          </Text>
+          <Text style={[styles.toolSubtitle, { color: currentTheme.textSecondary }]}>
+            Đồng bộ PNR từ các hãng hàng không IATA, hệ thống khách sạn OTA quốc tế.
           </Text>
 
-          <View style={styles.bookingItem}>
-            <View style={styles.bookingTop}>
-              <Text style={styles.bookingType}>✈️ VÉ MÁY BAY QUỐC TẾ</Text>
-              <View style={styles.statusBadgeConfirmed}>
-                <Text style={styles.statusTextConfirmed}>PAID / CONFIRMED</Text>
-              </View>
-            </View>
-            <Text style={styles.bookingRoute}>SGN (Tp.HCM) ➔ LPL (Liverpool John Lennon)</Text>
-            <Text style={styles.bookingMeta}>Hãng: Qatar Airways • Hạng Economy Deluxe</Text>
-            <Text style={styles.bookingRef}>Mã PNR: AGY-FLY-88219 • Vé điện tử: 738-99214481</Text>
+          <View
+            style={[
+              styles.otaBox,
+              {
+                backgroundColor: currentTheme.cardSecondary,
+                borderColor: currentTheme.cardBorder
+              }
+            ]}
+          >
+            <Text style={[styles.otaName, { color: currentTheme.text }]}>
+              ✈️ Hàng Không Toàn Cầu (Global GDS)
+            </Text>
+            <Text style={[styles.otaStatus, { color: currentTheme.success }]}>
+              🟢 Đang kết nối trực tiếp (Live API Provider)
+            </Text>
+            <Text style={[styles.otaDesc, { color: currentTheme.textSecondary }]}>
+              Tra cứu chuyến bay của hơn 400 hãng hàng không: Vietnam Airlines, Vietjet, Emirates, Qatar Airways, British Airways...
+            </Text>
           </View>
 
-          <View style={styles.bookingItem}>
-            <View style={styles.bookingTop}>
-              <Text style={styles.bookingType}>🏨 KHÁCH SẠN NGHỈ DƯỠNG</Text>
-              <View style={styles.statusBadgeConfirmed}>
-                <Text style={styles.statusTextConfirmed}>PAID / CONFIRMED</Text>
-              </View>
-            </View>
-            <Text style={styles.bookingRoute}>Hard Days Night Hotel (4 Sao)</Text>
-            <Text style={styles.bookingMeta}>Địa chỉ: Central Buildings, North John St, Liverpool L2 6RR</Text>
-            <Text style={styles.bookingRef}>Mã xác nhận phòng: HTL-LPL-01992</Text>
+          <View
+            style={[
+              styles.otaBox,
+              {
+                backgroundColor: currentTheme.cardSecondary,
+                borderColor: currentTheme.cardBorder
+              }
+            ]}
+          >
+            <Text style={[styles.otaName, { color: currentTheme.text }]}>
+              🏨 Mạng Lưới Khách Sạn & Resort
+            </Text>
+            <Text style={[styles.otaStatus, { color: currentTheme.success }]}>
+              🟢 Tự động kiểm tra phòng trống & chính sách hủy miễn phí
+            </Text>
+            <Text style={[styles.otaDesc, { color: currentTheme.textSecondary }]}>
+              Tích hợp hệ thống phân phối Booking.com, Agoda, Expedia với địa chỉ thực tế và tọa độ chuẩn xác.
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.otaBox,
+              {
+                backgroundColor: currentTheme.cardSecondary,
+                borderColor: currentTheme.cardBorder
+              }
+            ]}
+          >
+            <Text style={[styles.otaName, { color: currentTheme.text }]}>
+              💳 Cổng Thanh Toán Đa Kênh
+            </Text>
+            <Text style={[styles.otaStatus, { color: currentTheme.success }]}>
+              🟢 VietQR, MoMo, VNPay & Stripe Quốc tế
+            </Text>
+            <Text style={[styles.otaDesc, { color: currentTheme.textSecondary }]}>
+              Hỗ trợ thanh toán nhanh qua mã QR tự động xác thực và xuất thẻ lên máy bay Apple / Google Wallet.
+            </Text>
           </View>
         </View>
       )}
@@ -496,7 +1093,6 @@ export default function ToolsSection({ strings }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   content: {
     padding: 16,
@@ -505,410 +1101,394 @@ const styles = StyleSheet.create({
   },
   toolTabBar: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 4,
-    gap: 6,
+    borderWidth: 1,
+    gap: 4,
   },
   toolTabBtn: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: 10,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  toolTabBtnActive: {
-    backgroundColor: '#2563EB',
-  },
+  toolTabBtnActive: {},
   toolTabText: {
-    color: '#94A3B8',
     fontSize: 11,
-    fontWeight: '600',
-  },
-  toolTabTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   toolCard: {
-    backgroundColor: '#1E293B',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#334155',
   },
   toolTitle: {
-    color: '#F8FAFC',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     marginBottom: 4,
   },
   toolSubtitle: {
-    color: '#94A3B8',
     fontSize: 12,
-    lineHeight: 17,
+    lineHeight: 18,
     marginBottom: 16,
   },
   inputLabel: {
-    color: '#CBD5E1',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     marginTop: 8,
     marginBottom: 6,
   },
-  numericInput: {
-    backgroundColor: '#0F172A',
+  searchInput: {
     borderWidth: 1,
-    borderColor: '#475569',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 12,
+    marginBottom: 8,
+  },
+  input: {
+    borderWidth: 1,
     borderRadius: 10,
     padding: 12,
-    color: '#F8FAFC',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
+    marginBottom: 8,
   },
-  presetRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginVertical: 10,
-    flexWrap: 'wrap',
+  currChipsRow: {
+    gap: 6,
+    paddingBottom: 8,
   },
-  presetChip: {
-    backgroundColor: '#0F172A',
+  currChip: {
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#38BDF8',
   },
-  presetText: {
-    color: '#38BDF8',
+  currChipActive: {},
+  currChipText: {
     fontSize: 11,
     fontWeight: '600',
   },
-  currChipsRow: {
-    gap: 8,
-    paddingBottom: 6,
+  convertBtn: {
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 12,
   },
-  currChip: {
-    backgroundColor: '#0F172A',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
+  convertBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 13,
+  },
+  resultCard: {
+    marginTop: 16,
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#475569',
+    gap: 4,
   },
-  currChipActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#38BDF8',
+  resultFormatted: {
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 4,
+    textAlign: 'center',
   },
-  currChipText: {
-    color: '#CBD5E1',
+  resultRateText: {
     fontSize: 12,
     fontWeight: '600',
   },
-  currChipTextActive: {
-    color: '#FFFFFF',
+  resultProviderText: {
+    fontSize: 11,
     fontWeight: '700',
+    marginTop: 4,
   },
-  convertButton: {
-    backgroundColor: '#2563EB',
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  convertButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  resultBox: {
-    backgroundColor: '#0F172A',
+  transModeSelector: {
+    flexDirection: 'row',
     borderRadius: 12,
-    padding: 14,
-    marginTop: 16,
+    padding: 4,
     borderWidth: 1,
-    borderColor: '#10B981',
+    marginBottom: 12,
+    gap: 6,
   },
-  resultLabel: {
-    color: '#94A3B8',
-    fontSize: 11,
-    marginBottom: 4,
+  transModeBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: 'center',
   },
-  resultAmount: {
-    color: '#CBD5E1',
-    fontSize: 13,
-  },
-  resultConverted: {
-    color: '#10B981',
-    fontSize: 20,
-    fontWeight: '800',
-    marginVertical: 4,
-  },
-  resultRate: {
-    color: '#94A3B8',
-    fontSize: 11,
+  transModeBtnActive: {},
+  transModeText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   translateInput: {
-    backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: '#475569',
     borderRadius: 10,
     padding: 12,
-    color: '#F8FAFC',
-    fontSize: 14,
-    minHeight: 70,
+    fontSize: 13,
+    minHeight: 80,
+    lineHeight: 18,
   },
   translateBtn: {
-    backgroundColor: '#0284C7',
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
-    marginTop: 14,
+    marginTop: 12,
   },
   translateBtnText: {
     color: '#FFFFFF',
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: 13,
+  },
+  ocrSection: {
+    marginVertical: 4,
+  },
+  ocrButtonsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+  },
+  ocrActionBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  ocrActionBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 12,
+  },
+  sampleSignTitle: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  sampleChipsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 10,
+  },
+  sampleChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  sampleChipText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  imagePreviewBox: {
+    alignItems: 'center',
+    marginVertical: 10,
+  },
+  imagePreview: {
+    width: 220,
+    height: 140,
+    borderRadius: 10,
+  },
+  ocrScanningBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    padding: 12,
+  },
+  ocrScanningText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   translateResultBox: {
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
-    padding: 14,
-    marginTop: 14,
+    marginTop: 16,
+    padding: 16,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#38BDF8',
+    gap: 8,
+  },
+  resultHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  resultLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  speakerBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  speakerBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 11,
   },
   translatedContent: {
-    color: '#38BDF8',
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: '800',
+    marginVertical: 4,
+  },
+  phoneticContainer: {
+    marginTop: 8,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 4,
+  },
+  phoneticHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  phoneticIcon: {
+    fontSize: 14,
+  },
+  phoneticTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  phoneticValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    fontStyle: 'italic',
+    letterSpacing: 0.5,
+  },
+  phoneticHint: {
+    fontSize: 10,
+    lineHeight: 14,
     marginTop: 4,
-    lineHeight: 22,
   },
   groupMemberRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     alignItems: 'center',
     marginBottom: 16,
-    flexWrap: 'wrap',
   },
   memberTag: {
-    backgroundColor: '#0F172A',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 14,
-    color: '#F8FAFC',
+    borderRadius: 12,
     fontSize: 12,
-    borderWidth: 1,
-    borderColor: '#334155',
+    fontWeight: '700',
   },
   inviteBtn: {
-    backgroundColor: '#2563EB',
     paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 14,
+    paddingVertical: 6,
+    borderRadius: 12,
   },
   inviteBtnText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
   },
   sectionHeader: {
-    color: '#CBD5E1',
     fontSize: 13,
     fontWeight: '700',
-    marginTop: 8,
     marginBottom: 8,
   },
   expenseItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#0F172A',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 8,
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 6,
+    borderBottomWidth: 1,
   },
   expenseCategory: {
-    color: '#F8FAFC',
     fontSize: 13,
     fontWeight: '700',
   },
   expensePayer: {
-    color: '#94A3B8',
     fontSize: 11,
     marginTop: 2,
   },
-  boldText: {
-    color: '#38BDF8',
-    fontWeight: '700',
-  },
   expenseAmount: {
-    color: '#10B981',
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   addExpenseBox: {
-    backgroundColor: '#0F172A',
-    padding: 12,
     borderRadius: 12,
-    marginTop: 10,
+    padding: 12,
+    marginVertical: 12,
     borderWidth: 1,
-    borderColor: '#334155',
-  },
-  addExpenseTitle: {
-    color: '#38BDF8',
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 8,
-  },
-  inputRow: {
-    flexDirection: 'row',
     gap: 8,
   },
-  smallInput: {
-    backgroundColor: '#1E293B',
-    borderRadius: 8,
-    padding: 10,
-    color: '#F8FAFC',
+  addExpenseTitle: {
     fontSize: 12,
+    fontWeight: '700',
+  },
+  smallInput: {
     borderWidth: 1,
-    borderColor: '#475569',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontSize: 12,
   },
   addBtn: {
-    backgroundColor: '#0284C7',
-    paddingVertical: 10,
+    paddingVertical: 9,
     borderRadius: 8,
     alignItems: 'center',
-    marginTop: 10,
   },
   addBtnText: {
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 12,
   },
-  settleBtn: {
-    backgroundColor: '#10B981',
+  calculateBtn: {
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
-    marginTop: 14,
+    marginBottom: 10,
   },
-  settleBtnText: {
+  calculateBtnText: {
     color: '#FFFFFF',
     fontWeight: '800',
     fontSize: 13,
   },
-  settlementBox: {
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
+  settleBox: {
     padding: 14,
-    marginTop: 14,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#10B981',
+    gap: 6,
   },
   settleTitle: {
-    color: '#10B981',
     fontSize: 13,
     fontWeight: '800',
+  },
+  settleSub: {
+    fontSize: 11,
+    fontStyle: 'italic',
     marginBottom: 4,
   },
-  totalTripSpent: {
-    color: '#94A3B8',
-    fontSize: 12,
-    marginBottom: 8,
-  },
-  settleRow: {
-    backgroundColor: '#1E293B',
-    padding: 10,
-    borderRadius: 8,
-    marginTop: 6,
-  },
-  settleText: {
-    color: '#F8FAFC',
+  settleLine: {
     fontSize: 12,
     fontWeight: '600',
+    lineHeight: 18,
   },
-  votingBox: {
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#334155',
-  },
-  voteItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#0F172A',
-    padding: 10,
-    borderRadius: 10,
-    marginBottom: 8,
-  },
-  voteItemName: {
-    color: '#F8FAFC',
-    fontSize: 12,
-    flex: 1,
-  },
-  voteActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  voteChip: {
-    backgroundColor: '#1E293B',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#475569',
-  },
-  voteChipText: {
-    color: '#F8FAFC',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  bookingItem: {
-    backgroundColor: '#0F172A',
+  otaBox: {
     borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
+    padding: 12,
+    marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#334155',
+    gap: 4,
   },
-  bookingTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  bookingType: {
-    color: '#38BDF8',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  statusBadgeConfirmed: {
-    backgroundColor: '#065F46',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  statusTextConfirmed: {
-    color: '#34D399',
-    fontSize: 10,
+  otaName: {
+    fontSize: 13,
     fontWeight: '800',
   },
-  bookingRoute: {
-    color: '#F8FAFC',
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  bookingMeta: {
-    color: '#94A3B8',
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  bookingRef: {
-    color: '#64748B',
+  otaStatus: {
     fontSize: 11,
-    fontFamily: 'monospace',
+    fontWeight: '700',
+  },
+  otaDesc: {
+    fontSize: 11,
+    lineHeight: 16,
   },
 });

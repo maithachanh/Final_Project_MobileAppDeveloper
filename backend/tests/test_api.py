@@ -24,20 +24,44 @@ def test_currency_conversion():
     assert conv["to_currency"] == "VND"
     # 10,000 GBP must be approximately 330M - 345M VND
     assert 320_000_000 <= conv["converted_amount"] <= 360_000_000
+    # Must have non-empty formatted_output and rate_applied
+    assert "formatted_output" in conv and len(conv["formatted_output"]) > 0
+    assert "10,000 GBP =" in conv["formatted_output"]
+    assert "rate_applied" in conv and conv["rate_applied"] > 30000
 
 def test_currency_api_endpoint():
-    response = client.get("/api/v1/currency/convert?from=USD&to=VND&amount=100")
+    response = client.get("/api/v1/currency/convert?from=GBP&to=VND&amount=10000")
     assert response.status_code == 200
-    assert response.json()["converted_amount"] > 2_000_000
+    data = response.json()
+    assert data["converted_amount"] > 320_000_000
+    assert "formatted_output" in data
+    assert "10,000 GBP =" in data["formatted_output"]
+    assert "rate_applied" in data
 
 def test_translation_api_endpoint():
+    # Test 'Xin Chào' -> Japanese with Phonetics & Audio
     response = client.post("/api/v1/translation/translate", json={
-        "text": "Good morning, where is the hotel?",
-        "target_lang": "vi",
-        "source_lang": "en"
+        "text": "Xin Chào",
+        "target_lang": "ja",
+        "source_lang": "vi"
     })
     assert response.status_code == 200
-    assert len(response.json()["translated_text"]) > 0
+    data = response.json()
+    assert data["translated_text"] == "こんにちは"
+    assert "Kon'nichiwa" in data["phonetic"]
+    assert "translate_tts" in data["audio_url"]
+
+def test_ocr_translation_endpoint():
+    # Test Image OCR endpoint with tourist sample sign
+    response = client.post("/api/v1/translation/ocr-translate", json={
+        "sample_type": "japanese_greeting",
+        "target_lang": "vi"
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["extracted_text"] == "こんにちは"
+    assert "Xin chào" in data["translated_text"]
+    assert "Kon'nichiwa" in data["phonetic"]
 
 def test_requirements_date_and_budget_parsing():
     query = "Tôi muốn đi từ Tp.HCM đến Liverpool từ ngày 25-7 đến 5-8, ngân sách 10000 bảng anh, thích ăn uống và văn hóa"

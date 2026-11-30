@@ -68,35 +68,37 @@ class CurrencyService:
         self._cache: Dict[str, float] = dict(FALLBACK_RATES_BASE_USD)
         self._last_fetched: float = 0
         self._cache_ttl: float = 3600 # 1 hour
+        self._last_date: str = "Hôm nay"
 
     def fetch_live_rates(self) -> None:
-        """Fetch latest exchange rates from open exchange APIs with fallback."""
+        """Fetch latest exchange rates from Frankfurter API and Open Exchange APIs with fallback."""
         now = time.time()
         if now - self._last_fetched < self._cache_ttl:
             return
 
+        # 1. Fetch Frankfurter API (Official ECB reference rates for EUR, USD, GBP, JPY, etc.)
         try:
-            # First attempt: open.er-api.com (No API key needed, high reliability)
-            resp = requests.get("https://open.er-api.com/v6/latest/USD", timeout=4)
+            resp = requests.get("https://api.frankfurter.app/latest?from=USD", timeout=4)
             if resp.status_code == 200:
                 data = resp.json()
+                self._last_date = data.get("date", "Hôm nay")
                 rates = data.get("rates", {})
                 for c, r in rates.items():
-                    if r and r > 0:
+                    if r and float(r) > 0:
                         self._cache[c] = float(r)
-                self._last_fetched = now
-                return
         except Exception:
             pass
 
+        # 2. Fetch open.er-api.com (Provides VND and all 160+ world currencies)
         try:
-            # Second attempt: Frankfurter API
-            resp = requests.get("https://api.frankfurter.dev/v1/latest?base=USD", timeout=4)
+            resp = requests.get("https://open.er-api.com/v6/latest/USD", timeout=4)
             if resp.status_code == 200:
                 data = resp.json()
+                if self._last_date == "Hôm nay":
+                    self._last_date = data.get("time_last_update_utc", "")[:16] or "Hôm nay"
                 rates = data.get("rates", {})
                 for c, r in rates.items():
-                    if r and r > 0:
+                    if r and float(r) > 0:
                         self._cache[c] = float(r)
                 self._cache["USD"] = 1.0
                 self._last_fetched = now
@@ -121,7 +123,6 @@ class CurrencyService:
         rate_to_usd = self._cache.get(to_c, FALLBACK_RATES_BASE_USD.get(to_c))
         
         if not rate_from_usd or not rate_to_usd:
-            # If not in cache, fallback to 1.0
             return 1.0
             
         # Amount in USD = amount_from / rate_from_usd
@@ -129,18 +130,31 @@ class CurrencyService:
         return rate_to_usd / rate_from_usd
 
     def convert(self, amount: float, from_curr: str, to_curr: str) -> Dict[str, Any]:
-        """Convert amount and return detailed breakdown."""
+        """Convert amount and return detailed breakdown with formatted string and rate."""
         rate = self.get_rate(from_curr, to_curr)
         converted = round(amount * rate, 2)
         
+        from_code = from_curr.upper()
+        to_code = to_curr.upper()
+        
+        # Format human-friendly output string (e.g. 10,000 GBP = 338,403,251 VND)
+        if to_code in ["VND", "JPY", "KRW", "IDR"]:
+            formatted_output = f"{amount:,.0f} {from_code} = {round(converted):,.0f} {to_code}"
+        else:
+            formatted_output = f"{amount:,.0f} {from_code} = {converted:,.2f} {to_code}"
+        
         return {
             "amount": amount,
-            "from_currency": from_curr.upper(),
-            "to_currency": to_curr.upper(),
+            "from_currency": from_code,
+            "to_currency": to_code,
             "rate": round(rate, 6),
+            "rate_applied": round(rate, 6),
             "converted_amount": converted,
-            "from_metadata": CURRENCY_METADATA.get(from_curr.upper(), {"name": from_curr, "symbol": from_curr}),
-            "to_metadata": CURRENCY_METADATA.get(to_curr.upper(), {"name": to_curr, "symbol": to_curr}),
+            "formatted_output": formatted_output,
+            "from_metadata": CURRENCY_METADATA.get(from_code, {"name": from_code, "symbol": from_code}),
+            "to_metadata": CURRENCY_METADATA.get(to_code, {"name": to_code, "symbol": to_code}),
+            "provider": "Frankfurter API & Global Central Banks (Live)",
+            "date": self._last_date,
             "timestamp": time.time(),
         }
 

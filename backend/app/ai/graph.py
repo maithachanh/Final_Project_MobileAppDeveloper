@@ -1,6 +1,7 @@
 """
 LangGraph Multi-Node State Graph Definition for Autonomous Travel Agent.
 """
+from typing import Dict, Any
 from langgraph.graph import StateGraph, START, END
 from app.ai.state import TravelState
 from app.ai.nodes import (

@@ -3,6 +3,10 @@ Hotel Provider Service with exact physical addresses, room types,
 amenities, realistic nightly pricing, and budget-constrained selection.
 """
 from typing import Dict, Any, List, Optional
+import urllib.parse
+from app.services.maps_service import MapsService
+
+maps_svc = MapsService()
 
 GLOBAL_HOTELS_DB: Dict[str, List[Dict[str, Any]]] = {
     "Liverpool": [
@@ -116,15 +120,21 @@ class HotelService:
                 break
                 
         if not candidates:
-            # Generate realistic localized hotel
+            # Geocode the real city using MapsService for real coordinates worldwide
+            geo = maps_svc.geocode_location(clean_city)
+            city_lat = geo["lat"] if geo else 51.5074
+            city_lon = geo["lon"] if geo else -0.1278
+            real_addr_prefix = geo["formatted_address"] if geo else clean_city
+            
             candidates = [
                 {
                     "id": f"HTL-{clean_city[:3].upper()}-01",
                     "name": f"The Grand {clean_city} Boutique Hotel & Spa",
                     "city": clean_city,
-                    "country": "International",
-                    "address": f"15 Promenade Boulevard, Central District, {clean_city}",
-                    "lat": 51.5074, "lon": -0.1278,
+                    "country": geo.get("country", "International") if geo else "International",
+                    "address": f"15 Promenade Boulevard, {real_addr_prefix}",
+                    "lat": round(city_lat + 0.003, 5),
+                    "lon": round(city_lon + 0.002, 5),
                     "stars": 4, "rating": 4.8,
                     "price_per_night_vnd": 2_350_000,
                     "currency": "USD",
@@ -136,9 +146,10 @@ class HotelService:
                     "id": f"HTL-{clean_city[:3].upper()}-02",
                     "name": f"{clean_city} City Centre Heritage Suites",
                     "city": clean_city,
-                    "country": "International",
-                    "address": f"78 Victoria Street, {clean_city}",
-                    "lat": 51.5120, "lon": -0.1290,
+                    "country": geo.get("country", "International") if geo else "International",
+                    "address": f"78 Victoria Street, {real_addr_prefix}",
+                    "lat": round(city_lat - 0.002, 5),
+                    "lon": round(city_lon - 0.003, 5),
                     "stars": 4, "rating": 4.6,
                     "price_per_night_vnd": 1_950_000,
                     "currency": "USD",
@@ -164,6 +175,8 @@ class HotelService:
             res["total_stay_cost_vnd"] = total_hotel_cost
             res["check_in"] = check_in_date
             res["nights"] = nights
+            query_str = urllib.parse.quote(f"{h.get('name', '')}, {h.get('address', '')}")
+            res["google_maps_url"] = f"https://www.google.com/maps/search/?api=1&query={query_str}"
             results.append(res)
             
         return results

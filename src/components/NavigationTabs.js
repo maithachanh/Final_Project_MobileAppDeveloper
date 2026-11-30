@@ -1,7 +1,15 @@
 import React from 'react';
 import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 
-export default function NavigationTabs({ activeTab, onSelectTab, strings, hasItinerary }) {
+export default function NavigationTabs({ activeTab, onSelectTab, strings, hasItinerary, theme }) {
+  const currentTheme = theme || {
+    navBg: '#0F172A',
+    navBorder: '#1E293B',
+    cardBg: '#1E293B',
+    primaryButton: '#2563EB',
+    textSecondary: '#94A3B8',
+  };
+
   const tabs = [
     { key: 'chat', label: `💬 ${strings.tabChat}` },
     { 
@@ -13,17 +21,23 @@ export default function NavigationTabs({ activeTab, onSelectTab, strings, hasIti
   ];
 
   return (
-    <View style={styles.tabContainer}>
+    <View style={[styles.tabContainer, { backgroundColor: currentTheme.navBg, borderBottomColor: currentTheme.navBorder }]}>
       {tabs.map((tab) => {
         const isActive = activeTab === tab.key;
         return (
           <TouchableOpacity
             key={tab.key}
-            style={[styles.tabButton, isActive && styles.tabButtonActive]}
+            style={[
+              styles.tabButton,
+              { backgroundColor: isActive ? currentTheme.primaryButton : currentTheme.cardBg }
+            ]}
             onPress={() => onSelectTab(tab.key)}
             activeOpacity={0.8}
           >
-            <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
+            <Text style={[
+              styles.tabText,
+              { color: isActive ? '#FFFFFF' : currentTheme.textSecondary, fontWeight: isActive ? '700' : '600' }
+            ]}>
               {tab.label}
             </Text>
             {tab.badge && (
@@ -41,11 +55,9 @@ export default function NavigationTabs({ activeTab, onSelectTab, strings, hasIti
 const styles = StyleSheet.create({
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#0F172A',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
     gap: 8,
   },
   tabButton: {
@@ -56,24 +68,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 8,
     borderRadius: 12,
-    backgroundColor: '#1E293B',
-  },
-  tabButtonActive: {
-    backgroundColor: '#2563EB',
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 3,
   },
   tabText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#94A3B8',
-  },
-  tabTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   badge: {
     marginLeft: 4,

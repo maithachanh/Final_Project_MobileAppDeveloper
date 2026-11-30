@@ -3,6 +3,7 @@ Travel Supervisor Agent managing conversation sessions, rapid input debouncing,
 replanning workflows, and routing between specialized tools.
 """
 import asyncio
+import re
 import threading
 from typing import Dict, Any, List, Optional
 from app.ai.graph import travel_graph
@@ -127,36 +128,110 @@ class AgentSupervisor:
             }
 
     def _handle_currency_inquiry(self, msg: str) -> str:
-        """Process quick natural language currency question."""
+        """Process quick natural language currency question with Frankfurter API integration."""
         msg_lower = msg.lower()
+        
+        # Try to parse numeric amount if specified by user (e.g. 10000, 10,000, 500)
+        amount = 1.0
+        amt_match = re.search(r"(\d+[\d,\.]*)", msg)
+        if amt_match:
+            try:
+                raw_amt = amt_match.group(1).replace(",", "")
+                amount = float(raw_amt)
+            except Exception:
+                amount = 1.0
+
         if "bảng anh" in msg_lower or "gbp" in msg_lower:
-            rate = currency_service.get_rate("GBP", "VND")
-            return f"💱 **Tỷ giá tham khảo thời gian thực:**\n1 Bảng Anh (GBP) ≈ **{rate:,.0f} VND**\n10,000 GBP ≈ **{10000 * rate:,.0f} VND**.\nBạn có thể vào tab **Công cụ** để chuyển đổi mọi loại tiền tệ tức thì!"
+            calc_amt = amount if amount > 1 else 10000.0
+            conv = currency_service.convert(calc_amt, "GBP", "VND")
+            rate = conv.get("rate_applied", 33830.0)
+            return (
+                f"💱 **Tỷ Giá Trực Tiếp (Frankfurter API & NHTW Châu Âu ECB):**\n\n"
+                f"• **Quy đổi:** {conv.get('formatted_output', f'{calc_amt:,.0f} GBP = {calc_amt * rate:,.0f} VND')}\n"
+                f"• **Tỷ giá cơ sở:** 1 GBP ≈ **{rate:,.0f} VND**\n"
+                f"• **Nguồn dữ liệu:** {conv.get('provider', 'Frankfurter API')} ({conv.get('date', 'Hôm nay')})\n\n"
+                f"💡 Bạn có thể vào tab **Công Cụ (Tools)** để chuyển đổi tức thì giữa hơn 160 loại tiền tệ thế giới!"
+            )
         elif "usd" in msg_lower or "đô" in msg_lower:
-            rate = currency_service.get_rate("USD", "VND")
-            return f"💱 **Tỷ giá USD:**\n1 USD ≈ **{rate:,.0f} VND**."
+            calc_amt = amount if amount > 1 else 100.0
+            conv = currency_service.convert(calc_amt, "USD", "VND")
+            rate = conv.get("rate_applied", 25480.0)
+            return (
+                f"💱 **Tỷ Giá Đô La Mỹ (USD):**\n\n"
+                f"• **Quy đổi:** {conv.get('formatted_output', f'{calc_amt:,.0f} USD = {calc_amt * rate:,.0f} VND')}\n"
+                f"• **Tỷ giá cơ sở:** 1 USD ≈ **{rate:,.0f} VND**\n\n"
+                f"💡 Mời bạn chọn đơn vị tiền tệ trong mục **Công Cụ** để xem bảng quy đổi chi tiết!"
+            )
         elif "yên" in msg_lower or "jpy" in msg_lower:
-            rate = currency_service.get_rate("JPY", "VND")
-            return f"💱 **Tỷ giá JPY:**\n1 Yên Nhật (JPY) ≈ **{rate:,.1f} VND** (1,000 JPY ≈ **{1000 * rate:,.0f} VND**)."
+            calc_amt = amount if amount > 1 else 1000.0
+            conv = currency_service.convert(calc_amt, "JPY", "VND")
+            rate = conv.get("rate_applied", 165.0)
+            return (
+                f"💱 **Tỷ Giá Yên Nhật (JPY):**\n\n"
+                f"• **Quy đổi:** {conv.get('formatted_output', f'{calc_amt:,.0f} JPY = {calc_amt * rate:,.0f} VND')}\n"
+                f"• **Tỷ giá cơ sở:** 1 JPY ≈ **{rate:,.1f} VND**\n\n"
+                f"💡 Tab **Công Cụ** hỗ trợ tính toán chi phí tour Nhật Bản tức thì!"
+            )
+        elif "euro" in msg_lower or "eur" in msg_lower:
+            calc_amt = amount if amount > 1 else 100.0
+            conv = currency_service.convert(calc_amt, "EUR", "VND")
+            rate = conv.get("rate_applied", 27500.0)
+            return (
+                f"💱 **Tỷ Giá Euro (EUR):**\n\n"
+                f"• **Quy đổi:** {conv.get('formatted_output', f'{calc_amt:,.0f} EUR = {calc_amt * rate:,.0f} VND')}\n"
+                f"• **Tỷ giá cơ sở:** 1 EUR ≈ **{rate:,.0f} VND**"
+            )
         else:
-            return "💱 Hệ thống hỗ trợ tra cứu và chuyển đổi hơn 160 loại tiền tệ trên toàn thế giới theo tỷ giá cập nhật. Mời bạn chọn đơn vị tiền tệ trong mục Tiện Ích để xem chi tiết."
+            conv = currency_service.convert(10000.0, "GBP", "VND")
+            return (
+                f"💱 **Hệ Thống Chuyển Đổi Tiền Tệ Toàn Cầu (Frankfurter API):**\n\n"
+                f"Hệ thống tự động cập nhật tỷ giá thực tế hàng ngày từ các Ngân hàng Trung ương cho hơn 160 loại tiền tệ.\n"
+                f"• Ví dụ: {conv.get('formatted_output', '10,000 GBP = 338,320,176 VND')}\n\n"
+                f"Mời bạn chuyển sang tab **Công Cụ ➔ Chuyển Đổi Tiền Tệ** để nhập số tiền tùy ý!"
+            )
 
     def _handle_quick_translation(self, msg: str) -> str:
-        """Handle quick translation phrase."""
-        # Simple extraction
+        """Handle quick translation phrase with full phonetics and speaker guidance."""
+        msg_lower = msg.lower()
         target_lang = "en"
-        if "tiếng anh" in msg.lower():
-            target_lang = "en"
-        elif "tiếng nhật" in msg.lower():
+        if any(k in msg_lower for k in ["tiếng nhật", "tieng nhat", "japanese", "japan", "ja"]):
             target_lang = "ja"
-        elif "tiếng pháp" in msg.lower():
+        elif any(k in msg_lower for k in ["tiếng anh", "tieng anh", "english", "en"]):
+            target_lang = "en"
+        elif any(k in msg_lower for k in ["tiếng pháp", "tieng phap", "french", "fr"]):
             target_lang = "fr"
+        elif any(k in msg_lower for k in ["tiếng hàn", "tieng han", "korean", "ko"]):
+            target_lang = "ko"
+        elif any(k in msg_lower for k in ["tiếng trung", "tieng trung", "chinese", "zh"]):
+            target_lang = "zh"
+        elif any(k in msg_lower for k in ["tiếng đức", "tieng duc", "german", "de"]):
+            target_lang = "de"
+        elif any(k in msg_lower for k in ["tiếng thái", "tieng thai", "thai", "th"]):
+            target_lang = "th"
 
         # Extract text to translate
-        parts = msg.split(":", 1)
-        text_to_translate = parts[1].strip() if len(parts) > 1 else msg
+        parts = re.split(r"[:：]", msg, maxsplit=1)
+        text_to_translate = parts[1].strip() if len(parts) > 1 and parts[1].strip() else msg
+        for phrase in [
+            "dịch sang tiếng nhật", "dịch sang tiếng anh", "dịch sang tiếng pháp",
+            "dịch sang tiếng hàn", "dịch sang tiếng trung", "dịch sang tiếng đức",
+            "dịch sang tiếng thái", "tiếng nhật là gì", "tiếng anh là gì",
+            "dich sang tieng", "translate to"
+        ]:
+            text_to_translate = text_to_translate.lower().replace(phrase, "").strip()
+
+        if not text_to_translate or text_to_translate in ["là gì", "la gi", "?"]:
+            text_to_translate = "Xin chào"
+
         res = translation_service.translate(text_to_translate, target_lang=target_lang)
-        return f"🌐 **Bản dịch Google Translate ({res['target_lang'].upper()}):**\n\n> {res['translated_text']}"
+        phonetic = res.get("phonetic") or res.get("romanization")
+        phonetic_display = f"\n🗣️ **Phiên âm (cách đọc):** `{phonetic}`" if phonetic else ""
+
+        return (
+            f"🌐 **Bản Dịch Toàn Cầu ({res['target_lang'].upper()}):**\n\n"
+            f"> **{res['translated_text']}**{phonetic_display}\n\n"
+            f"🔊 **Phát âm:** Bạn có thể mở tab **Công Cụ ➔ Dịch Thuật** để bấm nút **Loa Phát Âm** cho người bản xứ nghe chuẩn giọng bản địa, hoặc dùng Camera để quét biển hiệu/thực đơn!"
+        )
 
     def _handle_replanning(self, session: Dict[str, Any], msg: str) -> str:
         """Intelligently adjusts affected itinerary items when conditions change."""

@@ -5,6 +5,7 @@ physical address tracking, and strict total budget compliance.
 """
 from datetime import datetime, date, timedelta
 from typing import Dict, Any, List, Optional, Set
+import urllib.parse
 from app.services.flight_service import flight_service
 from app.services.hotel_service import hotel_service
 from app.services.places_service import places_service
@@ -282,6 +283,14 @@ class ItineraryOptimizer:
                         "estimated_cost_vnd": cost_d,
                         "notes": f"Ẩm thực {res_dinner.get('cuisine', 'Địa phương')}. {res_dinner.get('description', '')}"
                     })
+
+            # Enrich all items with verifiable Google Maps direct search URL
+            for it in items:
+                if not it.get("google_maps_url"):
+                    loc_name = it.get("location") or it.get("title") or ""
+                    addr = it.get("address") or ""
+                    q = urllib.parse.quote(f"{loc_name}, {addr}".strip(", "))
+                    it["google_maps_url"] = f"https://www.google.com/maps/search/?api=1&query={q}"
 
             # Calculate day estimated total
             day_total_vnd = sum(it.get("estimated_cost_vnd", 0) for it in items)

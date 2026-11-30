@@ -6,15 +6,22 @@ import ChatSection from './src/components/ChatSection';
 import ItinerarySection from './src/components/ItinerarySection';
 import ToolsSection from './src/components/ToolsSection';
 import { TRANSLATIONS } from './src/constants/translations';
+import { THEMES } from './src/constants/theme';
 import { chatWithAgent } from './src/constants/api';
 
 export default function App() {
+  const [themeMode, setThemeMode] = useState('dark');
   const [currentLang, setCurrentLang] = useState('vi');
   const [activeTab, setActiveTab] = useState('chat');
   const [isLoading, setIsLoading] = useState(false);
   const [currentItinerary, setCurrentItinerary] = useState(null);
 
+  const theme = THEMES[themeMode] || THEMES.dark;
   const strings = TRANSLATIONS[currentLang] || TRANSLATIONS.vi;
+
+  const toggleTheme = () => {
+    setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const [messages, setMessages] = useState([
     {
@@ -49,7 +56,7 @@ export default function App() {
         ...prev,
         {
           role: 'assistant',
-          content: 'Xin lỗi, đã xảy ra sự cố khi kết nối với AI Agent. Vui lòng thử lại sau giây lát.',
+          content: 'Xin lỗi, đã xảy ra sự cố khi kết nối với AI Agent. Vui lòng kiểm tra kết nối mạng và thử lại sau.',
           hasItinerary: false
         }
       ]);
@@ -63,14 +70,19 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F172A" />
-      <View style={styles.rootContainer}>
-        {/* Global Header & Language Selector */}
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+      <StatusBar
+        barStyle={theme.isDark ? "light-content" : "dark-content"}
+        backgroundColor={theme.headerBg}
+      />
+      <View style={[styles.rootContainer, { backgroundColor: theme.bg }]}>
+        {/* Global Header with Light/Dark Mode (☀️/🌙) & Language Selector */}
         <Header
           currentLang={currentLang}
           onSelectLang={setCurrentLang}
           strings={strings}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
 
         {/* 3-Section Navigation Bar */}
@@ -79,6 +91,7 @@ export default function App() {
           onSelectTab={setActiveTab}
           strings={strings}
           hasItinerary={!!currentItinerary}
+          theme={theme}
         />
 
         {/* Main 3-Panel View */}
@@ -90,6 +103,7 @@ export default function App() {
               isLoading={isLoading}
               strings={strings}
               onViewItinerary={handleViewItinerary}
+              theme={theme}
             />
           )}
 
@@ -98,11 +112,12 @@ export default function App() {
               itinerary={currentItinerary}
               strings={strings}
               onBackToChat={() => setActiveTab('chat')}
+              theme={theme}
             />
           )}
 
           {activeTab === 'tools' && (
-            <ToolsSection strings={strings} />
+            <ToolsSection strings={strings} theme={theme} />
           )}
         </View>
       </View>
@@ -113,11 +128,9 @@ export default function App() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   rootContainer: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   mainContent: {
     flex: 1,

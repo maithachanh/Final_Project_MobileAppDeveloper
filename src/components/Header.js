@@ -8,31 +8,59 @@ const LANGUAGES = [
   { code: 'ja', label: '🇯🇵 JA' }
 ];
 
-export default function Header({ currentLang, onSelectLang, strings }) {
+export default function Header({ currentLang, onSelectLang, strings, theme, onToggleTheme }) {
+  const currentTheme = theme || {
+    isDark: true,
+    headerBg: '#0F172A',
+    headerBorder: '#1E293B',
+    primary: '#38BDF8',
+    textSecondary: '#94A3B8',
+    cardSecondary: '#1E293B',
+    primaryButton: '#2563EB',
+  };
+
   return (
-    <View style={styles.headerContainer}>
+    <View style={[styles.headerContainer, { backgroundColor: currentTheme.headerBg, borderBottomColor: currentTheme.headerBorder }]}>
       <View style={styles.titleRow}>
         <View style={styles.branding}>
-          <Text style={styles.appTitle}>✈️ {strings.appTitle}</Text>
-          <Text style={styles.appSubtitle}>{strings.appSubtitle}</Text>
+          <Text style={[styles.appTitle, { color: currentTheme.primary }]}>✈️ {strings.appTitle}</Text>
+          <Text style={[styles.appSubtitle, { color: currentTheme.textSecondary }]}>{strings.appSubtitle}</Text>
         </View>
 
-        <View style={styles.langSelector}>
-          {LANGUAGES.map((lang) => {
-            const isSelected = currentLang === lang.code;
-            return (
-              <TouchableOpacity
-                key={lang.code}
-                onPress={() => onSelectLang(lang.code)}
-                style={[styles.langBadge, isSelected && styles.langBadgeActive]}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.langText, isSelected && styles.langTextActive]}>
-                  {lang.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+        <View style={styles.actionsRow}>
+          {/* Light / Dark Mode Toggle (☀️ / 🌙) */}
+          <TouchableOpacity
+            onPress={onToggleTheme}
+            style={[styles.themeToggleBtn, { backgroundColor: currentTheme.cardSecondary, borderColor: currentTheme.headerBorder }]}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.themeIcon}>{currentTheme.isDark ? '☀️' : '🌙'}</Text>
+            <Text style={[styles.themeLabel, { color: currentTheme.textSecondary }]}>
+              {currentTheme.isDark ? 'Light' : 'Dark'}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Language Selector */}
+          <View style={[styles.langSelector, { backgroundColor: currentTheme.cardSecondary }]}>
+            {LANGUAGES.map((lang) => {
+              const isSelected = currentLang === lang.code;
+              return (
+                <TouchableOpacity
+                  key={lang.code}
+                  onPress={() => onSelectLang(lang.code)}
+                  style={[
+                    styles.langBadge,
+                    isSelected && [styles.langBadgeActive, { backgroundColor: currentTheme.primaryButton }]
+                  ]}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.langText, { color: isSelected ? '#FFFFFF' : currentTheme.textSecondary }]}>
+                    {lang.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
       </View>
     </View>
@@ -41,12 +69,10 @@ export default function Header({ currentLang, onSelectLang, strings }) {
 
 const styles = StyleSheet.create({
   headerContainer: {
-    backgroundColor: '#0F172A',
     paddingTop: 45,
     paddingBottom: 15,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1E293B',
   },
   titleRow: {
     flexDirection: 'row',
@@ -57,40 +83,51 @@ const styles = StyleSheet.create({
   },
   branding: {
     flex: 1,
-    minWidth: 200,
+    minWidth: 160,
   },
   appTitle: {
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: '800',
-    color: '#38BDF8',
     letterSpacing: 0.5,
   },
   appSubtitle: {
     fontSize: 11,
-    color: '#94A3B8',
     marginTop: 2,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  themeToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 4,
+  },
+  themeIcon: {
+    fontSize: 14,
+  },
+  themeLabel: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   langSelector: {
     flexDirection: 'row',
-    backgroundColor: '#1E293B',
     borderRadius: 20,
     padding: 3,
   },
   langBadge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
     paddingVertical: 5,
     borderRadius: 16,
   },
-  langBadgeActive: {
-    backgroundColor: '#2563EB',
-  },
+  langBadgeActive: {},
   langText: {
-    fontSize: 12,
-    color: '#94A3B8',
+    fontSize: 11,
     fontWeight: '600',
-  },
-  langTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
 });

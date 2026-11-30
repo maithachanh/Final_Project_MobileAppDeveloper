@@ -11,10 +11,24 @@ import {
 } from 'react-native';
 import { API_BASE_URL } from '../constants/api';
 
-export default function PaymentCheckoutModal({ visible, bookingData, onClose, onPaymentSuccess }) {
+export default function PaymentCheckoutModal({ visible, bookingData, onClose, onPaymentSuccess, theme }) {
   const [method, setMethod] = useState('VIETQR'); // 'VIETQR' | 'STRIPE'
   const [isProcessing, setIsProcessing] = useState(false);
   const [paidTicket, setPaidTicket] = useState(null);
+
+  const currentTheme = theme || {
+    isDark: true,
+    bg: '#0F172A',
+    cardBg: '#1E293B',
+    cardSecondary: '#0F172A',
+    cardBorder: '#334155',
+    text: '#F8FAFC',
+    textSecondary: '#94A3B8',
+    primary: '#38BDF8',
+    primaryButton: '#2563EB',
+    accent: '#F59E0B',
+    success: '#10B981',
+  };
 
   if (!bookingData) return null;
 
@@ -34,7 +48,6 @@ export default function PaymentCheckoutModal({ visible, bookingData, onClose, on
         setPaidTicket(data);
         if (onPaymentSuccess) onPaymentSuccess(data);
       } else {
-        // Fallback simulation
         const fallbackTicket = {
           ticket_code: `TKT-${bookingCode.slice(-6)}`,
           status: "CONFIRMED_AND_PAID",
@@ -63,91 +76,194 @@ export default function PaymentCheckoutModal({ visible, bookingData, onClose, on
   const handleAddToAppleWallet = () => {
     Alert.alert(
       "🍏 Apple / Google Wallet",
-      "Đã xuất file .pkpass điện tử! Bạn có thể quét mã tại cổng an ninh sân bay và quầy lễ tân khách sạn."
+      "Đã xuất vé điện tử PKPass! Bạn có thể quét mã tại cổng an ninh sân bay và quầy lễ tân khách sạn."
     );
   };
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false}>
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: currentTheme.bg }]}>
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>💳 Cổng Thanh Toán & Vé Điện Tử</Text>
-          <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-            <Text style={styles.closeBtnText}>✕ Đóng</Text>
+        <View
+          style={[
+            styles.header,
+            {
+              backgroundColor: currentTheme.cardBg,
+              borderBottomColor: currentTheme.cardBorder
+            }
+          ]}
+        >
+          <Text style={[styles.headerTitle, { color: currentTheme.primary }]}>
+            💳 Cổng Thanh Toán & Vé Điện Tử
+          </Text>
+          <TouchableOpacity
+            style={[styles.closeBtn, { backgroundColor: currentTheme.cardSecondary }]}
+            onPress={onClose}
+          >
+            <Text style={[styles.closeBtnText, { color: currentTheme.text }]}>✕ Đóng</Text>
           </TouchableOpacity>
         </View>
 
         <ScrollView contentContainerStyle={styles.content}>
           {paidTicket ? (
             /* SUCCESS TICKET VIEW */
-            <View style={styles.ticketCard}>
+            <View
+              style={[
+                styles.ticketCard,
+                {
+                  backgroundColor: currentTheme.cardBg,
+                  borderColor: currentTheme.success
+                }
+              ]}
+            >
               <View style={styles.ticketTop}>
                 <Text style={styles.successBadge}>✓ ĐÃ THANH TOÁN THÀNH CÔNG</Text>
-                <Text style={styles.ticketCode}>Mã vé: {paidTicket.ticket_code}</Text>
+                <Text style={[styles.ticketCode, { color: currentTheme.text }]}>
+                  Mã vé: {paidTicket.ticket_code}
+                </Text>
               </View>
 
               {/* QR Code Verification Box */}
-              <View style={styles.qrContainer}>
+              <View
+                style={[
+                  styles.qrContainer,
+                  { backgroundColor: currentTheme.cardSecondary }
+                ]}
+              >
                 <View style={styles.qrBox}>
-                  <Text style={styles.qrSymbol}>📱 [ QR CODE ]</Text>
-                  <Text style={styles.qrToken}>{paidTicket.qr_verify_code}</Text>
+                  <Text style={[styles.qrSymbol, { color: currentTheme.primary }]}>
+                    📱 [ QR CODE VERIFY ]
+                  </Text>
+                  <Text style={[styles.qrToken, { color: currentTheme.textSecondary }]}>
+                    {paidTicket.qr_verify_code}
+                  </Text>
                 </View>
-                <Text style={styles.qrHint}>
+                <Text style={[styles.qrHint, { color: currentTheme.textSecondary }]}>
                   Xuất trình mã QR này tại quầy check-in sân bay và lễ tân khách sạn để nhận phòng.
                 </Text>
               </View>
 
-              <View style={styles.ticketRow}>
-                <Text style={styles.ticketLabel}>Mã Booking:</Text>
-                <Text style={styles.ticketVal}>{bookingCode}</Text>
+              <View
+                style={[
+                  styles.ticketRow,
+                  { borderBottomColor: currentTheme.cardBorder }
+                ]}
+              >
+                <Text style={[styles.ticketLabel, { color: currentTheme.textSecondary }]}>
+                  Mã Booking:
+                </Text>
+                <Text style={[styles.ticketVal, { color: currentTheme.text }]}>{bookingCode}</Text>
               </View>
 
-              <View style={styles.ticketRow}>
-                <Text style={styles.ticketLabel}>Số tiền đã trả:</Text>
-                <Text style={styles.ticketValBold}>{totalAmount.toLocaleString()} VND</Text>
+              <View
+                style={[
+                  styles.ticketRow,
+                  { borderBottomColor: currentTheme.cardBorder }
+                ]}
+              >
+                <Text style={[styles.ticketLabel, { color: currentTheme.textSecondary }]}>
+                  Số tiền đã trả:
+                </Text>
+                <Text style={[styles.ticketValBold, { color: currentTheme.success }]}>
+                  {totalAmount.toLocaleString()} VND
+                </Text>
               </View>
 
-              <View style={styles.ticketRow}>
-                <Text style={styles.ticketLabel}>Trạng thái:</Text>
-                <Text style={styles.ticketStatus}>PAID / CONFIRMED</Text>
+              <View
+                style={[
+                  styles.ticketRow,
+                  { borderBottomColor: currentTheme.cardBorder }
+                ]}
+              >
+                <Text style={[styles.ticketLabel, { color: currentTheme.textSecondary }]}>
+                  Trạng thái:
+                </Text>
+                <Text style={[styles.ticketStatus, { color: currentTheme.primary }]}>
+                  PAID / CONFIRMED
+                </Text>
               </View>
 
-              <TouchableOpacity style={styles.walletBtn} onPress={handleAddToAppleWallet} activeOpacity={0.8}>
-                <Text style={styles.walletBtnText}>🍏 Thêm vào Apple Wallet / Google Wallet (.pkpass)</Text>
+              <TouchableOpacity
+                style={[styles.walletBtn, { borderColor: currentTheme.primary }]}
+                onPress={handleAddToAppleWallet}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.walletBtnText}>
+                  🍏 Thêm vào Apple Wallet / Google Wallet (.pkpass)
+                </Text>
               </TouchableOpacity>
             </View>
           ) : (
             /* CHECKOUT VIEW */
             <View>
               {/* Order Summary */}
-              <View style={styles.summaryCard}>
-                <Text style={styles.summaryTitle}>Tóm Tắt Đơn Đặt Dịch Vụ</Text>
-                <Text style={styles.summaryCode}>Mã đơn hàng: {bookingCode}</Text>
-                <View style={styles.divider} />
+              <View
+                style={[
+                  styles.summaryCard,
+                  {
+                    backgroundColor: currentTheme.cardBg,
+                    borderColor: currentTheme.cardBorder
+                  }
+                ]}
+              >
+                <Text style={[styles.summaryTitle, { color: currentTheme.text }]}>
+                  Tóm Tắt Đơn Đặt Dịch Vụ
+                </Text>
+                <Text style={[styles.summaryCode, { color: currentTheme.textSecondary }]}>
+                  Mã đơn hàng: {bookingCode}
+                </Text>
+                <View style={[styles.divider, { backgroundColor: currentTheme.cardBorder }]} />
                 <View style={styles.priceRow}>
-                  <Text style={styles.priceLabel}>Tổng thanh toán:</Text>
-                  <Text style={styles.priceVal}>{totalAmount.toLocaleString()} VND</Text>
+                  <Text style={[styles.priceLabel, { color: currentTheme.textSecondary }]}>
+                    Tổng thanh toán:
+                  </Text>
+                  <Text style={[styles.priceVal, { color: currentTheme.primary }]}>
+                    {totalAmount.toLocaleString()} VND
+                  </Text>
                 </View>
               </View>
 
               {/* Method Tabs */}
-              <Text style={styles.sectionTitle}>Chọn phương thức thanh toán:</Text>
+              <Text style={[styles.sectionTitle, { color: currentTheme.text }]}>
+                Chọn phương thức thanh toán:
+              </Text>
               <View style={styles.methodTabs}>
                 <TouchableOpacity
-                  style={[styles.methodBtn, method === 'VIETQR' && styles.methodBtnActive]}
+                  style={[
+                    styles.methodBtn,
+                    {
+                      backgroundColor: method === 'VIETQR' ? currentTheme.primaryButton : currentTheme.cardBg,
+                      borderColor: method === 'VIETQR' ? currentTheme.primary : currentTheme.cardBorder
+                    }
+                  ]}
                   onPress={() => setMethod('VIETQR')}
                 >
-                  <Text style={[styles.methodText, method === 'VIETQR' && styles.methodTextActive]}>
+                  <Text
+                    style={[
+                      styles.methodText,
+                      { color: method === 'VIETQR' ? '#FFFFFF' : currentTheme.textSecondary, fontWeight: method === 'VIETQR' ? '700' : '500' }
+                    ]}
+                  >
                     🇻🇳 Quét QR Ngân hàng / MoMo
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.methodBtn, method === 'STRIPE' && styles.methodBtnActive]}
+                  style={[
+                    styles.methodBtn,
+                    {
+                      backgroundColor: method === 'STRIPE' ? currentTheme.primaryButton : currentTheme.cardBg,
+                      borderColor: method === 'STRIPE' ? currentTheme.primary : currentTheme.cardBorder
+                    }
+                  ]}
                   onPress={() => setMethod('STRIPE')}
                 >
-                  <Text style={[styles.methodText, method === 'STRIPE' && styles.methodTextActive]}>
+                  <Text
+                    style={[
+                      styles.methodText,
+                      { color: method === 'STRIPE' ? '#FFFFFF' : currentTheme.textSecondary, fontWeight: method === 'STRIPE' ? '700' : '500' }
+                    ]}
+                  >
                     💳 Thẻ Quốc tế (Stripe)
                   </Text>
                 </TouchableOpacity>
@@ -155,31 +271,80 @@ export default function PaymentCheckoutModal({ visible, bookingData, onClose, on
 
               {/* Method Details */}
               {method === 'VIETQR' ? (
-                <View style={styles.qrPaymentCard}>
-                  <Text style={styles.qrInstruction}>
+                <View
+                  style={[
+                    styles.qrPaymentCard,
+                    {
+                      backgroundColor: currentTheme.cardBg,
+                      borderColor: currentTheme.cardBorder
+                    }
+                  ]}
+                >
+                  <Text style={[styles.qrInstruction, { color: currentTheme.textSecondary }]}>
                     Mở ứng dụng Ngân hàng (VCB, MB, Techcombank) hoặc Ví MoMo để quét mã VietQR:
                   </Text>
-                  <View style={styles.qrImageFrame}>
-                    <Text style={styles.qrVisual}>[ 🏁 VIETQR CODE CHUẨN NAPAS ]</Text>
-                    <Text style={styles.qrAmountText}>{totalAmount.toLocaleString()} ₫</Text>
-                    <Text style={styles.qrTransferContent}>Nội dung: {bookingCode}</Text>
+                  <View
+                    style={[
+                      styles.qrScanBox,
+                      { backgroundColor: currentTheme.cardSecondary }
+                    ]}
+                  >
+                    <Text style={[styles.qrDemoLogo, { color: currentTheme.primary }]}>
+                      [ VIETQR STANDARD PRO ]
+                    </Text>
+                    <Text style={[styles.qrDemoText, { color: currentTheme.textSecondary }]}>
+                      Số TK: 9820019283 - Ngân hàng MB Bank
+                    </Text>
+                    <Text style={[styles.qrDemoText, { color: currentTheme.textSecondary }]}>
+                      Chủ TK: CTY DU LICH AI TRAVEL AGENT
+                    </Text>
+                    <Text style={[styles.qrDemoAmount, { color: currentTheme.success }]}>
+                      Số tiền: {totalAmount.toLocaleString()} ₫
+                    </Text>
+                    <Text style={[styles.qrDemoCode, { color: currentTheme.primary }]}>
+                      Nội dung: {bookingCode}
+                    </Text>
                   </View>
                 </View>
               ) : (
-                <View style={styles.stripeCard}>
-                  <Text style={styles.stripeTitle}>Thanh toán bảo mật quốc tế qua Stripe:</Text>
-                  <Text style={styles.stripeSubtitle}>
-                    Chấp nhận Visa, Mastercard, American Express, Apple Pay và Google Pay.
+                <View
+                  style={[
+                    styles.stripeCard,
+                    {
+                      backgroundColor: currentTheme.cardBg,
+                      borderColor: currentTheme.cardBorder
+                    }
+                  ]}
+                >
+                  <Text style={[styles.stripeDesc, { color: currentTheme.textSecondary }]}>
+                    Thanh toán an toàn bảo mật qua Stripe Checkout (Hỗ trợ thẻ Visa, Mastercard, JCB, Apple Pay):
                   </Text>
-                  <View style={styles.cardFieldMock}>
-                    <Text style={styles.cardFieldText}>•••• •••• •••• 4242 | 12/28 | CVC: •••</Text>
+                  <View
+                    style={[
+                      styles.cardInputSim,
+                      {
+                        backgroundColor: currentTheme.cardSecondary,
+                        borderColor: currentTheme.cardBorder
+                      }
+                    ]}
+                  >
+                    <Text style={[styles.cardInputText, { color: currentTheme.textSecondary }]}>
+                      💳 4242 •••• •••• 4242  |  MM/YY  CVC
+                    </Text>
                   </View>
+                  <Text style={[styles.stripeBadge, { color: currentTheme.textSecondary }]}>
+                    🔒 Mã hóa SSL 256-bit chuẩn PCI-DSS Level 1
+                  </Text>
                 </View>
               )}
 
-              {/* Pay Button */}
+              {/* Confirm Pay Button */}
               <TouchableOpacity
-                style={styles.payNowBtn}
+                style={[
+                  styles.payBtn,
+                  { backgroundColor: currentTheme.primaryButton },
+                  isProcessing && styles.payBtnDisabled
+                ]}
                 onPress={handleConfirmPay}
                 disabled={isProcessing}
                 activeOpacity={0.8}
@@ -187,7 +352,7 @@ export default function PaymentCheckoutModal({ visible, bookingData, onClose, on
                 {isProcessing ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text style={styles.payNowBtnText}>
+                  <Text style={styles.payBtnText}>
                     ⚡ Hoàn Tất Thanh Toán {totalAmount.toLocaleString()} VND
                   </Text>
                 )}
@@ -203,7 +368,6 @@ export default function PaymentCheckoutModal({ visible, bookingData, onClose, on
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   header: {
     flexDirection: 'row',
@@ -212,23 +376,18 @@ const styles = StyleSheet.create({
     paddingTop: 50,
     paddingBottom: 15,
     paddingHorizontal: 16,
-    backgroundColor: '#1E293B',
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
   },
   headerTitle: {
-    color: '#38BDF8',
     fontSize: 16,
     fontWeight: '800',
   },
   closeBtn: {
-    backgroundColor: '#334155',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   closeBtnText: {
-    color: '#F8FAFC',
     fontWeight: '700',
     fontSize: 12,
   },
@@ -237,27 +396,23 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   summaryCard: {
-    backgroundColor: '#1E293B',
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#334155',
     marginBottom: 16,
   },
   summaryTitle: {
-    color: '#F8FAFC',
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 4,
   },
   summaryCode: {
-    color: '#94A3B8',
     fontSize: 12,
-    marginTop: 2,
+    marginBottom: 12,
   },
   divider: {
     height: 1,
-    backgroundColor: '#334155',
-    marginVertical: 12,
+    marginVertical: 10,
   },
   priceRow: {
     flexDirection: 'row',
@@ -265,17 +420,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   priceLabel: {
-    color: '#CBD5E1',
     fontSize: 13,
   },
   priceVal: {
-    color: '#10B981',
     fontSize: 18,
     fontWeight: '800',
   },
   sectionTitle: {
-    color: '#F8FAFC',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     marginBottom: 10,
   },
@@ -286,112 +438,91 @@ const styles = StyleSheet.create({
   },
   methodBtn: {
     flex: 1,
-    backgroundColor: '#1E293B',
     paddingVertical: 12,
+    paddingHorizontal: 10,
     borderRadius: 10,
-    alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#334155',
-  },
-  methodBtnActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#38BDF8',
+    alignItems: 'center',
   },
   methodText: {
-    color: '#94A3B8',
     fontSize: 11,
-    fontWeight: '600',
-  },
-  methodTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    textAlign: 'center',
   },
   qrPaymentCard: {
-    backgroundColor: '#1E293B',
     borderRadius: 14,
     padding: 16,
-    alignItems: 'center',
-    marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#38BDF8',
+    marginBottom: 20,
   },
   qrInstruction: {
-    color: '#CBD5E1',
     fontSize: 12,
-    textAlign: 'center',
     marginBottom: 12,
+    lineHeight: 18,
   },
-  qrImageFrame: {
-    backgroundColor: '#0F172A',
-    width: '100%',
-    padding: 24,
+  qrScanBox: {
+    padding: 16,
     borderRadius: 12,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#334155',
   },
-  qrVisual: {
-    color: '#38BDF8',
-    fontSize: 16,
+  qrDemoLogo: {
+    fontSize: 14,
     fontWeight: '800',
     marginBottom: 8,
   },
-  qrAmountText: {
-    color: '#10B981',
-    fontSize: 22,
+  qrDemoText: {
+    fontSize: 11,
+    marginBottom: 2,
+  },
+  qrDemoAmount: {
+    fontSize: 14,
     fontWeight: '800',
+    marginTop: 6,
+    marginBottom: 4,
   },
-  qrTransferContent: {
-    color: '#94A3B8',
+  qrDemoCode: {
     fontSize: 12,
-    marginTop: 4,
-  },
-  stripeCard: {
-    backgroundColor: '#1E293B',
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 20,
-  },
-  stripeTitle: {
-    color: '#F8FAFC',
-    fontSize: 13,
     fontWeight: '700',
   },
-  stripeSubtitle: {
-    color: '#94A3B8',
-    fontSize: 11,
-    marginTop: 2,
-    marginBottom: 12,
-  },
-  cardFieldMock: {
-    backgroundColor: '#0F172A',
-    borderRadius: 10,
-    padding: 14,
+  stripeCard: {
+    borderRadius: 14,
+    padding: 16,
     borderWidth: 1,
-    borderColor: '#475569',
+    marginBottom: 20,
   },
-  cardFieldText: {
-    color: '#F8FAFC',
-    fontSize: 13,
-    fontFamily: 'monospace',
+  stripeDesc: {
+    fontSize: 12,
+    marginBottom: 12,
+    lineHeight: 18,
   },
-  payNowBtn: {
-    backgroundColor: '#10B981',
+  cardInputSim: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 10,
+  },
+  cardInputText: {
+    fontSize: 12,
+  },
+  stripeBadge: {
+    fontSize: 11,
+  },
+  payBtn: {
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
   },
-  payNowBtnText: {
+  payBtnDisabled: {
+    opacity: 0.6,
+  },
+  payBtnText: {
     color: '#FFFFFF',
     fontWeight: '800',
     fontSize: 14,
   },
   ticketCard: {
-    backgroundColor: '#1E293B',
     borderRadius: 16,
     padding: 20,
-    borderWidth: 1,
-    borderColor: '#10B981',
+    borderWidth: 2,
   },
   ticketTop: {
     alignItems: 'center',
@@ -408,12 +539,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   ticketCode: {
-    color: '#F8FAFC',
     fontSize: 16,
     fontWeight: '800',
   },
   qrContainer: {
-    backgroundColor: '#0F172A',
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
@@ -424,18 +553,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   qrSymbol: {
-    color: '#38BDF8',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
   },
   qrToken: {
-    color: '#94A3B8',
     fontSize: 10,
-    fontFamily: 'monospace',
     marginTop: 4,
   },
   qrHint: {
-    color: '#CBD5E1',
     fontSize: 11,
     textAlign: 'center',
     lineHeight: 16,
@@ -443,25 +568,20 @@ const styles = StyleSheet.create({
   ticketRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#0F172A',
   },
   ticketLabel: {
-    color: '#94A3B8',
     fontSize: 12,
   },
   ticketVal: {
-    color: '#F8FAFC',
     fontSize: 12,
   },
   ticketValBold: {
-    color: '#10B981',
     fontSize: 13,
     fontWeight: '700',
   },
   ticketStatus: {
-    color: '#38BDF8',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -472,7 +592,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 18,
     borderWidth: 1,
-    borderColor: '#38BDF8',
   },
   walletBtnText: {
     color: '#FFFFFF',
