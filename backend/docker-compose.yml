@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  # Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: travel_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api-server
+    networks:
+      - travel-net
+
+  # AI & Core Backend Service (FastAPI + LangGraph)
+  api-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: travel_api_server
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - REDIS_URL=redis://redis:6379/0
+      - QDRANT_URL=http://qdrant:6333
+      - DATABASE_URL=postgresql://travel_user:travel_pass@postgres:5432/travel_db
+    depends_on:
+      - postgres
+      - redis
+      - qdrant
+    networks:
+      - travel-net
+
+  # PostgreSQL Relational Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: travel_postgres
+    environment:
+      - POSTGRES_DB=travel_db
+      - POSTGRES_USER=travel_user
+      - POSTGRES_PASSWORD=travel_pass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - travel-net
+
+  # Redis Cache & Background Queue
+  redis:
+    image: redis:7-alpine
+    container_name: travel_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    networks:
+      - travel-net
+
+  # Qdrant Vector Database for RAG
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: travel_qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrantdata:/qdrant/storage
+    networks:
+      - travel-net
+
+  # Monitoring: Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: travel_prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - travel-net
+
+  # Monitoring Dashboard: Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: travel_grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - travel-net
+
+networks:
+  travel-net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:
+  qdrantdata:
