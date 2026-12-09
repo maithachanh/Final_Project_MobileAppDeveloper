@@ -1,574 +1,635 @@
-# AI Travel Agent - Nen Tang Lap Ke Hoach Va Dong Hanh Du Lich Thong Minh
+# AI TRAVEL AGENT PLATFORM
 
-Ung dung di dong da nen tang giup nguoi dung lap lich trinh du lich bang ngon ngu tu nhien, quan ly chi phi nhom, doi tien te, dich van ban va hinh anh, xem ban do, thanh toan va xuat ho so lich trinh PDF.
-
----
-
-## Muc luc
-
-1. [Ten de tai va gioi thieu](#1-ten-de-tai-va-gioi-thieu)
-2. [Cong nghe su dung](#2-cong-nghe-su-dung)
-3. [Chuc nang va diem dot pha khac biet](#3-chuc-nang-va-diem-dot-pha-khac-biet)
-4. [Cay thu muc va cong dung tung file](#4-cay-thu-muc-va-cong-dung-tung-file)
-5. [Dataflow va kien truc he thong](#5-dataflow-va-kien-truc-he-thong)
-6. [Huong dan cai dat va chay ung dung](#6-huong-dan-cai-dat-va-chay-ung-dung)
-7. [Huong dan danh cho nguoi khong ranh cong nghe](#7-huong-dan-danh-cho-nguoi-khong-ranh-cong-nghe)
-8. [Kiem thu va cac lenh hay dung](#8-kiem-thu-va-cac-lenh-hay-dung)
+Nền tảng trợ lý du lịch thông minh trên nền tảng di động, web và backend FastAPI.
 
 ---
 
-## 1. Ten de tai va gioi thieu
+## Mục lục
 
-**Ten de tai: AI Travel Agent - He thong lap ke hoach va dong hanh du lich thong minh tren di dong**
-
-AI Travel Agent la du an ung dung React Native/Expo ket hop backend FastAPI va LangGraph. He thong khong chi tra loi cau hoi du lich; no phan tich yeu cau, trich xuat diem xuat phat - diem den - ngay di - so ngay - ngan sach - so hanh khach - so thich, sau do:
-
-- Tim thong tin chuyen bay va khach san;
-- Tim dia diem tham quan va nha hang phu hop;
-- Lay du bao thoi tiet cho lich trinh;
-- Tao lich theo tung ngay va toi uu chi phi;
-- Phan tich moi nguy ve met moi, thoi tiet va lich trinh qua sach;
-- Giu lai lich su hoi thoai va lich trinh da tao;
-- Cho phep nguoi dung sua lich, sap xep lai hoat dong, xem ban do va xuat PDF;
-- Ho tro dich tien te, dich ngon ngu, OCR dich hinh anh va phat am thanh;
-- Ho tro chia chi phi nhom, thanh toan thu nghiem va ve dien tu.
-
-Backend co che do heuristic/grounded NLP khi chua cau hinh OpenAI va co the dung OpenAI Structured Outputs khi co khoa API. Cach tiep can nay giup ung dung van phan hoi o che do giam thieu du lieu gia va giu nguyen lich trinh hien tai khi nguoi dung hoi ve thoi tiet, tien te, dich thuat hoac cẩm nang du lich.
-
-Du an hoat dong tren Android, iOS va web. Tren thiet bi vat ly, Expo Lay ma IP cua may trong mang LAN de app mobile ket noi backend qua cong 8000. Tren Android emulator, ung dung su dung dia chi 10.0.2.2 mac dinh neu khong can cau hinh day du.
+1. [Tên đề tài](#1-tên-đề-tài)
+2. [Giới thiệu chi tiết về đề tài](#2-giới-thiệu-chi-tiết-về-đề-tài)
+3. [Công nghệ sử dụng](#3-công-nghệ-sử-dụng)
+4. [Các chức năng chi tiết](#4-các-chức-năng-chi-tiết)
+5. [Cây thư mục và công dụng từng file](#5-cây-thư-mục-và-công-dụng-từng-file)
+6. [Sơ đồ Dataflow kiến trúc hệ thống](#6-sơ-đồ-dataflow-kiến-trúc-hệ-thống)
+7. [Hướng dẫn cài đặt và chạy ứng dụng](#7-hướng-dẫn-cài-đặt-và-chạy-ứng-dụng)
+8. [Hướng dẫn dành cho người không rành công nghệ](#8-hướng-dẫn-dành-cho-người-không-rành-công-nghệ)
 
 ---
 
-## 2. Cong nghe su dung
+## 1. Tên đề tài
 
-### Frontend mobile va web
+**AI Travel Agent Platform - Nền Tảng Trợ Lý Du Lịch Và Tự Lập Kế Hoạch Chuyến Đi Thông Minh**
 
-| Cong nghe | Vai tro |
+Dự án kết hợp React Native/Expo, FastAPI, LangGraph và cơ sở dữ liệu để hỗ trợ người dùng tạo lịch trình, tra cứu chuyến bay, khách sạn, chi phí, bản đồ, thanh toán, dịch thuật và quản lý chi tiêu nhóm.
+
+---
+
+## 2. Giới thiệu chi tiết về đề tài
+
+AI Travel Agent Platform là ứng dụng du lịch hỗ trợ người dùng lập kế hoạch bằng ngôn ngữ tự nhiên. Người dùng chỉ cần mô tả điểm xuất phát, điểm đến, ngày đi, ngày về, ngân sách, sở thích và nhu cầu đặc biệt. Dữ liệu yêu cầu được xử lý bởi backend, sau đó hệ thống sinh một đề xuất gồm chuyến bay, khách sạn, lịch trình từng ngày, dự toán chi phí và cảnh báo về thời tiết hoặc mức độ mệt mỏi.
+
+Ứng dụng có ba khu vực chính:
+
+- **Khung Chat AI:** tiếp nhận yêu cầu bằng tiếng Việt hoặc các ngôn ngữ khác, duy trì lịch sử hội thoại và hiển thị kế hoạch sau khi được tạo.
+- **Đề xuất và lịch trình:** hiển thị tuyến bay, khách sạn, hoạt động theo từng ngày, ngân sách, bản đồ, PDF và luồng thanh toán.
+- **Tiện ích:** quy đổi tiền tệ, dịch văn bản và hình ảnh, quản lý quỹ nhóm, xem Booking.
+
+Phiên làm việc được lưu theo mã session riêng trên thiết bị bằng `AsyncStorage`. Hệ thống backend cũng lưu cuộc hội thoại và lịch trình vào SQLAlchemy DB để có thể khôi phục sau khi thoát ứng dụng hoặc tải lại trang.
+
+Chức năng tìm kiếm thực tế được mô phỏng qua các service nội bộ và dữ liệu định tuyến/địa điểm. Các API thanh toán dùng cơ chế sandbox/transaction, chữ ký xác thực và trạng thái giao dịch; dự án không được xem là cổng thanh toán thương mại đã kết nối trực tiếp với ngân hàng nếu chưa cấu hình thông tin gateway thật.
+
+---
+
+## 3. Công nghệ sử dụng
+
+### 3.1. Frontend di động và web
+
+| Công nghệ | Phiên bản | Vai trò |
+|---|---:|---|
+| Expo | ~58.1.0 | Môi trường chạy React Native cho Android, iOS và Web |
+| React | 19.3.0 | Xây dựng giao diện theo component |
+| React Native | 0.88.1 | Thành phần UI đa nền tảng |
+| React Native Web | ^0.21.4 | Chạy bản web |
+| AsyncStorage | 2.2.0 | Lưu mã phiên và dữ liệu cục bộ |
+| Expo Crypto | ~58.0.9 | Tạo mã UUID cho session khách |
+| Expo Image Picker | ~58.0.10 | Chụp hoặc chọn ảnh để OCR |
+| Expo Location | ~58.0.23 | Truy cập thông tin vị trí thiết bị |
+| Expo Speech | ~58.0.4 | Hỗ trợ phát âm thanh |
+| React Native Maps | 1.29.11 | Hiển thị bản đồ, marker và đường đi |
+| React Native WebView | 14.0.1 | Hỗ trợ nội dung WebView |
+| Expo Linear Gradient | ~58.0.0 | Tạo hiệu ứng màu gradient |
+| Expo Font, Expo Asset | Được khai báo trong ứng dụng | Quản lý font và tài nguyên |
+
+### 3.2. Backend
+
+| Công nghệ | Vai trò |
 |---|---|
-| React 19.3 va React Native 0.88.1 | Xay dung giao dien da nen tang |
-| Expo SDK 58 | Chay va dong goi ung dung Android, iOS va Web |
-| Expo Router patterns / React component entry | App.js la entry point hien tai; dieu huong chinh la state theo 3 tab |
-| Expo AsyncStorage | Luu ID phien truy cap tren thiet bi |
-| Expo Crypto | Tao session ID ngau nhien |
-| Expo Location | Hieu loc va xin quyen vi tri tren ung dung |
-| Expo Image Picker | Chon anh cho tinh nang OCR dich hinh |
-| Expo Speech | Phat am ket qua dich tren thiet bi |
-| Expo Constants | Xac dinh Expo host va dia chi backend |
-| React Native Maps | Hien ban do va polyline lich trinh |
-| React Native WebView | Ho tro cac thanh phan trinh bay can nhung |
-| ESLint | Kiem tra chat luong ma nguon JavaScript |
+| Python 3 và FastAPI | Xây dựng REST API |
+| Uvicorn | Máy chủ ASGI |
+| Pydantic | Kiểm tra dữ liệu đầu vào/đầu ra |
+| SQLAlchemy 2 | Lưu người dùng, session, chuyến đi, Booking, thanh toán và chi tiêu |
+| SQLite | Cơ sở dữ liệu mặc định khi chạy local |
+| PostgreSQL | Cơ sở dữ liệu thay thế trong Docker |
+| LangGraph và LangChain | Điều phối luồng tác tử AI |
+| ChromaDB/Qdrant | Lưu trữ/vector RAG tùy cấu hình |
+| ReportLab | Xuất hồ sơ chuyến đi thành PDF |
+| python-jose/passlib | Xác thực JWT và mã hóa mật khẩu |
+| Pillow và RapidOCR | Xử lý và nhận dạng văn bản trên hình ảnh |
+| Edge-TTS/gTTS | Tạo hoặc cung cấp âm thanh phát ngôn |
 
-### Backend va AI
+### 3.3. Công nghệ triển khai và kiểm thử
 
-| Cong nghe | Vai tro |
-|---|---|
-| Python 3.11+ | Ngon ngu backend |
-| FastAPI va Uvicorn | REST API, validation va Swagger/OpenAPI |
-| Pydantic | Dinh nghia request/response |
-| SQLAlchemy 2.x | ORM va luu tru persistent |
-| SQLite | Co so du lieu mac dinh cho phat trien |
-| PostgreSQL | Co so du lieu khi chay Docker/production |
-| LangGraph | To chuc pipeline phan tich va sinh lich trinh |
-| OpenAI API | Hieu y dinh va tong hop cau tra loi theo JSON khi co API key |
-| ChromaDB | Persistent vector store cho cẩm nang va RAG |
-| HNSW/Cosine search trong ChromaDB | Tim kiem thong tin du lich theo ngu nghia |
-| asyncio va ThreadPoolExecutor | Chay song song cac tim kiem |
-| ReportLab | Tao ho so lich trinh PDF |
-| Google Translate endpoints | Dich van ban va am thanh fallback |
-| RapidOCR/ONNX Runtime, Pillow | Kiem soat OCR hinh anh |
-| edge-tts/gTTS | Phat am va dinh dang gioi thieu am thanh |
-| JWT, PBKDF2/passlib | Dang ky, dang nhap va bao mat phien |
-| HMAC-SHA512/SHA256 | Xac minh callback thanh toan |
-
-### DevOps va toi uu
-
-| Cong nghe | Vai tro |
-|---|---|
-| Docker va Docker Compose | Dong goi backend va he sinh thai dich vu |
-| Nginx | Reverse proxy cho moi truong container |
-| Redis | Dich vu cache/queue trong bo cau hinh production |
-| Qdrant | Dich vu vector trong bo cau hinh Docker |
-| Prometheus va Grafana | Theo doi va quan sat dich vu |
-| Pytest va TestClient | Unit/integration test backend |
-| Node.js | Runner gom backend va Expo thanh mot lenh |
-| Batch scripts cho Windows | Mo nhanh cac tinh nang tren may Windows |
+- Docker và Docker Compose.
+- Nginx làm reverse proxy trong mô hình Docker.
+- Redis, Prometheus và Grafana được khai báo trong Compose.
+- Pytest và FastAPI TestClient cho kiểm thử backend.
+- ESLint với cấu hình Expo cho frontend.
+- Node.js script `start_all.js` khởi động backend và Expo trong cùng một terminal.
 
 ---
 
-## 3. Chuc nang va diem dot pha khac biet
+## 4. Các chức năng chi tiết
 
-### Cac chuc nang chinh
+### 4.1. Chat và lập kế hoạch chuyến đi
 
-- **Chat bang ngon ngu tu nhien:** dat cau hoi ve lich trinh, thoi tiet, hanh ly, visa, tien te hoac ngan sach.
-- **Lap lich trinh da ngay:** tao hanh trinh chi tiet theo diem xuat phat, diem den, ngay, so khach va san bay.
-- **Du lich lien thanh pho:** nhan dien va tao route qua nhieu diem dung, ke ca ho so theo tung thanh pho.
-- **Tim chuyen bay va khach san:** chuan hoa san bay, tinh khoang cach Haversine, quan ly diem dung va chi phi.
-- **Tim dia diem va nha hang:** dua dia chi, toa do va lien ket Google Maps vao hoat dong.
-- **Kiểm tra thoi tiet:** lay du bao ngan han va canh bao dac diem theo mua.
-- **Sua va sap xep lich:** thay doi noi dung tung ngay, them/bot/sua hoat dong va sap xep lai timeline.
-- **Replanning:** xu ly yeu cau giam met moi, doi hoat dong trong nha hoac thay doi lich trinh hien tai.
-- **Luu lich su va lich trinh:** SQLite/PostgreSQL luu session, trip, booking, thanh toan va group expense.
-- **Xuat PDF:** tao ho so Unicode cho lich trinh hoan chinh bang ReportLab.
-- **Doi tien te:** ho tro nhieu tien te va fallback ty gia noi bo khi dich vu ngoai manh mach.
-- **Dich van ban va hinh anh:** dich text, OCR mau, phat am va tra ve bang chu cai.
-- **Chu de sang/tối:** dong bo giao dien tren toan bo tab.
-- **Da ngon ngu giao dien:** Viet, English, French va Japanese.
-- **Quan ly nhom:** ghi hoat dong chi tiêu, tinh net balance va de xuat so lan thanh toan can thiet.
-- **Thanh toan va ve dien tu:** co checkout sandbox, xac minh chu ky, E-Ticket va mo ta pass wallet.
-- **Binh chon hoat dong nhom:** luu upvote/downvote theo trip va item.
-- **Dang ky va dang nhap:** JWT + PBKDF2; session co the scope theo user/session.
+- Tiếp nhận yêu cầu bằng ngôn ngữ tự nhiên.
+- Phân tích điểm xuất phát, điểm đến, khoảng thời gian, ngân sách, loại tiền tệ và sở thích.
+- Tự động gọi luồng phân tích yêu cầu, tìm chuyến bay, khách sạn, địa điểm, tối ưu lịch trình và phản biện lịch trình.
+- Hiển thị trạng thái “đang xử lý” trong lúc backend tính toán.
+- Lưu tin nhắn người dùng và trợ lý, đồng thời khôi phục lịch sử theo session.
+- Cho phép chuyển nhanh sang màn hình lịch trình khi kết quả đã được tạo.
 
-### Diem dot pha khac biet
+### 4.2. Lịch trình du lịch
 
-1. **Bo dieu phoi tong hop thay vi chatbot chi tra loi**
-   He thong phan tich y dinh, trich slot, goi parallel search, toi uu lich trinh, phan bien va tong hop dap an.
+- Hiển thị điểm xuất phát - điểm đến, ngày bắt đầu, ngày kết thúc và số ngày.
+- Hiển thị ngân sách người dùng, ngân sách quy đổi sang VND và chi phí dự tính thực tế.
+- Hiển thị chuyến bay đi và chuyến bay về.
+- Hiển thị khách sạn lưu trú, địa chỉ, thời gian, trạng thái và chi phí.
+- Hiển thị từng ngày trong hành trình, mỗi hoạt động có tên, loại, thời gian, địa chỉ, tọa độ và liên kết Google Maps.
+- Cho phép chỉnh sửa thông tin và danh sách hoạt động của một ngày, sau đó lưu vào backend.
+- Sắp xếp lại hoạt động trong ngày hoặc cập nhật lịch trình theo API được cung cấp bởi backend.
+- Cảnh báo mệt mỏi hoặc thời tiết khi lịch trình có rủi ro.
 
-2. **Cau truc multi-agent bang LangGraph**
-   Cac node doc lap xu ly yeu cau nguoi dung, trich yeu cau, RAG, tim kiem song song, toi uu va validation.
+### 4.3. Bản đồ và dẫn đường
 
-3. **Tim kiem 5 nguon song song**
-   Chuyen bay, khach san, dia diem tham quan, nha hang va thoi tiet duoc goi qua `asyncio.gather`/thread executor thay vi chay lan luot.
+- Hiển thị bản đồ khi thiết bị có cấu hình Google Maps phù hợp.
+- Trên Android hoặc môi trường không có API key, ứng dụng dùng phương án dự phòng an toàn thay vì hiển thị bản đồ rỗng.
+- Vẽ marker cho khách sạn, điểm tham quan, nhà hàng và phương tiện.
+- Vẽ đường nối các điểm trong ngày bằng Polyline.
+- Mở Google Maps để xem vị trí hoặc bắt đầu chỉ đường.
 
-4. **No anti-hallucination qua du lieu ground**
-   Phan tich du lieu gia duoc gan hang rang, dang so huu san bay va co the dung he heuristic neu khong co OpenAI API. No tranh xoa lich trinh dang mo khi nguoi dung thay doi yeu cau thong tin.
+### 4.4. Thanh toán và vé điện tử
 
-5. **Tinh toan thuc te thay vi cong thuc bia dat**
-   Khoang cach giua hai san bay dung Haversine; lich trinh co thoi gian bay, diem dung, dia chi va toa do cham dung.
+- Tạo phiên thanh toán cho một Booking.
+- Hỗ trợ phương thức VietQR và Stripe Card trong giao diện.
+- Theo dõi trạng thái PENDING và xác nhận thanh toán.
+- Kiểm tra chữ ký VNPay HMAC-SHA512 khi xác nhận hoặc nhận webhook.
+- Lưu transaction và thông tin vé điện tử vào SQLAlchemy DB.
+- Cung cấp luồng xuất vé điện tử và tham chiếu ví điện tử PKPass.
 
-6. **Travel critique agent**
-   Kiem tra tai nang van dong, tong do di bo va rui ro thoi tiet de dua ra canh bao/lo trinh thay the.
+### 4.5. Quy đổi tiền tệ
 
-7. **Bản đồ va PDF duoc lien ket truc tiep voi lich trinh**
-   Tung diem co link Google Maps, toa do va du lieu su dung trong file PDF.
+- Chọn số tiền, tiền tệ nguồn và tiền tệ đích.
+- Gọi backend để lấy tỷ giá; nếu backend không phản hồi, frontend có bảng tỷ giá dự phòng cục bộ.
+- Hiển thị số tiền quy đổi, tỷ giá áp dụng và nguồn dữ liệu tham chiếu.
+- Hỗ trợ các loại tiền phổ biến như VND, USD, EUR, GBP, JPY, KRW, SGD và nhiều loại khác.
 
-8. **Ho tro du lich nhom goc**
-   Khong chi lap lich; app con chia hoa don, ghi vote va xuat pass mua dich.
+### 4.6. Dịch thuật và OCR
 
-9. **Khởi dong du an mot cua so**
-   `node start_all.js` khoi dong FastAPI va Expo dong thoi, cung in ma QR va dia chi LAN.
+- Dịch văn bản sang danh sách ngôn ngữ du lịch.
+- Tìm nhanh ngôn ngữ theo tên.
+- Hiển thị bản dịch, phiên âm và liên kết phát âm.
+- Chụp ảnh bằng camera hoặc chọn ảnh từ thư viện.
+- Gửi ảnh cho backend để OCR; cung cấp bộ mẫu biển hiệu, thực đơn, lời chào khi demo.
+- Cung cấp endpoint TTS để phát âm.
+
+### 4.7. Quỹ nhóm
+
+- Nhập danh sách thành viên.
+- Nhập khoản chi, người thanh toán, danh mục và người cùng chia.
+- Tính tổng chi phí nhóm.
+- Tối ưu số giao dịch cần thực hiện để cân bằng nợ.
+- Lưu expense của chuyến đi khi sử dụng các API collaborative.
+- Hỗ trợ chia sẻ chuyến đi, mã mời và ghi nhận phiếu chọn hoạt động.
+
+### 4.8. Giao diện và trải nghiệm
+
+- Chuyển giao diện sáng/tối.
+- Cấu hình ngôn ngữ giao diện cho tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật.
+- Thanh điều hướng giữa Chat, Lịch trình và Tiện ích.
+- Hiển thị badge khi đã có lịch trình.
+- Giao diện cuộn, tránh bàn phím và phù hợp với điện thoại.
+
+### 4.9. Xác thực và dữ liệu người dùng
+
+- API đăng ký, đăng nhập và lấy thông tin người dùng hiện tại.
+- JWT Access Token.
+- Xem thông tin như email, tên, ngôn ngữ, tiền tệ và múi giờ.
+- Phân vùng session theo user để tránh trộn dữ liệu.
 
 ---
 
-## 4. Cay thu muc va cong dung tung file
+## 5. Cây thư mục và công dụng từng file
+
+### 5.1. Cấu trúc tổng quát
 
 ```text
 Final_Project_MobileAppDeveloper/
-├── App.js                         # Entry point React Native: session, theme, ngon ngu, 3 tab va giao tiep API
-├── index.js                       # Dang ky ung dung voi Expo/React Native
-├── app.json                       # Cau hinh Expo, icon, splash, package/bundle, quyen vi tri
-├── app.config.js                  # Cau hinh dong bo Google Maps API tu bien moi truong
-├── package.json                   # Dependency va scripts Node/Expo
-├── package-lock.json              # Khoa exact version cua package Node
-├── eslint.config.js               # Cau hinh ESLint cua du an
-├── LICENSE                        # Giay phep phan phoi
-├── README.md                      # Tai lieu huong dan du an
-├── start_all.js                   # Khoi dong backend va Expo, tao QR cho dien thoai
-├── run_all.bat                    # Khoi dong toan he thong tren Windows
-├── run_backend.bat                # Khoi dong rieng FastAPI
-├── run_mobile.bat                 # Khoi dong rieng Expo
-├── test_all.bat                   # Chay pytest backend tren Windows
-├── AGENTS.md                      # Huong dan lam viec/code trong workspace
+├── App.js
+├── index.js
+├── app.json
+├── app.config.js
+├── package.json
+├── package-lock.json
+├── eslint.config.js
+├── start_all.js
+├── run_all.bat
+├── run_backend.bat
+├── run_mobile.bat
+├── test_all.bat
 ├── assets/
-│   ├── icon.png                   # Icon ung dung
-│   ├── splash-icon.png            # Icon man hinh splash
-│   ├── favicon.png                # Favicon khi chay web
-│   ├── android-icon-*.png         # Bo icon adaptive Android
-│   └── android-icon-monochrome.png
 ├── src/
-│   ├── components/
-│   │   ├── Header.js              # Ten ung dung, lua ngon ngu va chuyen sang/tui
-│   │   ├── NavigationTabs.js      # Dieu huong Chat/Lich trinh/Tien ich
-│   │   ├── ChatSection.js         # Khung chat, gui tin va loading
-│   │   ├── ItinerarySection.js    # Xem, sua, tai PDF va thanh toan lich trinh
-│   │   ├── InteractiveMapModal.js # Hien ban do, marker, polyline va nut Google Maps
-│   │   ├── PaymentCheckoutModal.js# Tao checkout, QR, mock payment va ve
-│   │   └── ToolsSection.js        # Doi tien, dich text/anh/OCR, chi phi nhom
-│   └── constants/
-│       ├── api.js                 # Resolve backend URL va cac ham goi REST
-│       ├── theme.js               # Cau hinh mau sang/toi
-│       └── translations.js        # Chuoi giao dien da ngon ngu
 └── backend/
-    ├── Dockerfile                 # Image production cho backend
-    ├── docker-compose.yml         # FastAPI, Nginx, DB, Redis, Qdrant, monitoring
-    ├── nginx.conf                 # Reverse proxy va phan luong HTTP
-    ├── prometheus.yml             # Cau hinh thu thap metrics
-    ├── requirements.txt           # Thu vien Python
-    ├── travel_agent.db            # SQLite du lieu runtime mac dinh
-    ├── travel_agent.db-wal        # Write-ahead log cua SQLite
-    ├── travel_agent.db-shm        # Shared memory cua SQLite WAL
-    ├── chroma_db/
-    │   ├── chroma.sqlite3         # Metadata va cau truc persistent store
-    │   └── <collection-uuid>/     # Du lieu vector, index HNSW va segment
-    ├── tests/
-    │   ├── test_api.py            # Test health, currency, translation, OCR, route, PDF, payment, auth
-    │   └── __pycache__/           # Cache bytecode do Python tao
-    └── app/
-        ├── __init__.py            # Khai bao Python package
-        ├── main.py                # Khoi tao FastAPI, CORS, lifespan va router
-        ├── database.py            # SQLAlchemy models, SQLite/PostgreSQL, session DB
-        ├── ai/
-        │   ├── __init__.py
-        │   ├── state.py           # State Graph cua LangGraph
-        │   ├── graph.py           # Tap hop cac node thanh pipeline
-        │   ├── llm_service.py     # Hybrid OpenAI + heuristic/NLP
-        │   ├── supervisor.py       # Dieu phoi chat, session, replan va intent
-        │   ├── nodes.py           # Node trich yeu cau, RAG, optimizer, synthesize
-        │   ├── parallel_search.py # Chay song song chuyen bay/khach san/place/weather
-        │   ├── optimizer.py       # Sinh va toi uu lich trinh tung ngay
-        │   ├── critique_agent.py  # Kiem tra met moi va rui ro thoi tiet
-        │   ├── multicity_planner.py# Lap lich lien thanh pho
-        │   └── date_parser.py     # Trich ngay, ngan sach, so khach va diem den
-        ├── routers/
-        │   ├── __init__.py
-        │   ├── ai.py              # Chat va lich su/session
-        │   ├── auth.py            # Dang ky, dang nhap, JWT va user
-        │   ├── trips.py           # Tim ve, sua ngay, booking va PDF
-        │   ├── payments.py        # Checkout, webhook va E-Ticket
-        │   ├── collaborative.py   # Group expense, vote va share link
-        │   ├── currency.py        # API doi tien te
-        │   └── translation.py     # Dich text, OCR va text-to-speech
-        └── services/
-            ├── __init__.py
-            ├── airport_db.py      # San bay, thanh pho va toa do
-            ├── flight_service.py  # Tim chuyen bay va tinh Haversine
-            ├── hotel_service.py   # Tim va loc khach san
-            ├── places_service.py   # Dia diem tham quan va nha hang
-            ├── maps_service.py     # Google Maps URL va du lieu ban do
-            ├── weather_service.py  # Du bao/seasonal weather
-            ├── rag_service.py      # ChromaDB va cẩm nang du lich
-            ├── currency_service.py # Ty gia va quy doi tien te
-            ├── translation_service.py # Dich va OCR backend
-            ├── ota_provider.py     # Mo hinh nha cung cap OTA
-            ├── expense_splitter.py # Giai thuat chia tien nhom
-            ├── payment_service.py  # Giao dich thanh toan va signature
-            ├── pdf_service.py      # Tao PDF Unicode
-            └── wallet_service.py   # Mo ta pass cho wallet
 ```
 
-> Thu muc `__pycache__`, `chroma_db/<collection-uuid>` va file WAL cua SQLite la du lieu sinh boi runtime. Khong nen sua tay cac file nay. Cac file khoa bi mat dung rieng cho development; truoc khi public can dat lai secret va khong commit gia tri bi mat.
+### 5.2. Nhóm cấu hình và chạy ứng dụng
+
+| File hoặc thư mục | Công dụng |
+|---|---|
+| `App.js` | Component gốc; quản lý session, giao diện, ngôn ngữ, tab hiện tại, tin nhắn và lịch trình |
+| `index.js` | Đăng ký `App` với Expo/React Native |
+| `app.json` | Cấu hình Expo: tên, slug, icon, splash, orientation, quyền vị trí và bundle/package |
+| `app.config.js` | Đọc API key Google Maps từ biến môi trường và thêm cấu hình Android động |
+| `package.json` | Khai báo dependency, script khởi chạy, lint và Expo |
+| `package-lock.json` | Khóa chính xác phiên bản npm dependency |
+| `eslint.config.js` | Cấu hình lint cho frontend |
+| `start_all.js` | Tìm IP LAN, khởi động FastAPI và Expo, in mã QR Expo Go |
+| `run_all.bat` | Chạy cả backend và frontend trên Windows bằng một thao tác |
+| `run_backend.bat` | Chạy riêng FastAPI tại cổng 8000 |
+| `run_mobile.bat` | Chạy riêng Expo tại cổng 8081 |
+| `test_all.bat` | Chạy toàn bộ pytest trong thư mục backend |
+| `assets/` | Icon, splash screen, favicon và hình adaptive icon Android |
+| `dist/` | Sản phẩm build web được Expo hoặc công cụ build tạo ra |
+
+### 5.3. Frontend
+
+| File | Công dụng |
+|---|---|
+| `src/components/Header.js` | Thanh đầu trang, chọn ngôn ngữ và bật/tắt sáng/tối |
+| `src/components/NavigationTabs.js` | Điều hướng ba tab: Chat, Lịch trình, Tiện ích |
+| `src/components/ChatSection.js` | Khung hội thoại, gợi ý nhanh, ô nhập và kết quả tự động |
+| `src/components/ItinerarySection.js` | Tổng quan chuyến đi, ngày, hoạt động, ngân sách, PDF, bản đồ và thanh toán |
+| `src/components/InteractiveMapModal.js` | Modal bản đồ, marker, Polyline và nút chỉ đường |
+| `src/components/PaymentCheckoutModal.js` | Tạo giao dịch, chọn VietQR/Stripe và hiển thị vé |
+| `src/components/ToolsSection.js` | Chuyển tiền, dịch thuật, OCR, quỹ nhóm và Booking |
+| `src/constants/api.js` | Tự phát hiện backend URL và gọi REST API |
+| `src/constants/theme.js` | Bảng màu giao diện sáng/tối |
+| `src/constants/translations.js` | Chuỗi giao diện tiếng Việt, Anh, Pháp và Nhật |
+
+### 5.4. Backend
+
+| File hoặc thư mục | Công dụng |
+|---|---|
+| `backend/app/main.py` | Khởi tạo FastAPI, CORS, lifespan, router và health endpoint |
+| `backend/app/database.py` | Khai báo model SQLAlchemy cho user, session, trip, booking, payment, expense và vote |
+| `backend/app/ai/date_parser.py` | Trích xuất điểm đi, điểm đến, ngày, ngân sách, tiền tệ và sở thích |
+| `backend/app/ai/state.py` | Định nghĩa state dùng trong quy trình LangGraph |
+| `backend/app/ai/nodes.py` | Các node xử lý của pipeline lập lịch trình |
+| `backend/app/ai/graph.py` | Xây dựng luồng LangGraph |
+| `backend/app/ai/supervisor.py` | Điều phối phiên, lưu/khôi phục hội thoại và lịch trình |
+| `backend/app/ai/parallel_search.py` | Thực hiện tìm kiếm bất đồng bộ theo luồng song song |
+| `backend/app/ai/llm_service.py` | Lớp tích hợp hoặc fallback mô hình ngôn ngữ |
+| `backend/app/ai/optimizer.py` | Tối ưu lịch trình và chi phí |
+| `backend/app/ai/critique_agent.py` | Kiểm tra thời tiết và độ mệt mỏi |
+| `backend/app/ai/multicity_planner.py` | Hỗ trợ kế hoạch đa thành phố |
+
+### 5.5. Router backend
+
+| File | Endpoint chính |
+|---|---|
+| `backend/app/routers/ai.py` | Chat, lập trip trực tiếp, lấy itinerary và lịch sử session |
+| `backend/app/routers/trips.py` | Tìm bay/khách sạn, cập nhật ngày, xuất PDF và Booking |
+| `backend/app/routers/auth.py` | Đăng ký, đăng nhập, xem tài khoản |
+| `backend/app/routers/currency.py` | Tra tỷ giá và danh sách tiền tệ |
+| `backend/app/routers/translation.py` | Dịch text, OCR, TTS và danh sách ngôn ngữ |
+| `backend/app/routers/payments.py` | Tạo checkout, xác nhận, webhook và truy xuất transaction |
+| `backend/app/routers/collaborative.py` | Tính chia tiền, vote, share trip và xuất ví |
+
+### 5.6. Service backend
+
+| File | Công dụng |
+|---|---|
+| `airport_db.py` | Dữ liệu sân bay, mã IATA và tọa độ |
+| `flight_service.py` | Tính khoảng cách, thời gian bay và đề xuất chuyến bay |
+| `hotel_service.py` | Tìm khách sạn và chi phí lưu trú |
+| `places_service.py` | Tìm địa điểm, nhà hàng và hoạt động |
+| `maps_service.py` | Tạo dữ liệu bản đồ và liên kết vị trí |
+| `weather_service.py` | Trả dữ liệu thời tiết dùng trong phân tích rủi ro |
+| `currency_service.py` | Quy đổi tiền tệ và danh sách đơn vị |
+| `translation_service.py` | Dịch thuật, OCR và TTS |
+| `rag_service.py` | Tìm kiến thức bằng vector embedding |
+| `ota_provider.py` | Chuẩn hóa kết quả dịch vụ OTA/GDS |
+| `expense_splitter.py` | Tính số tiền cần bù trừ trong nhóm |
+| `payment_service.py` | Tạo transaction, kiểm tra chữ ký, xác nhận thanh toán |
+| `pdf_service.py` | Xuất lịch trình sang PDF |
+| `wallet_service.py` | Tạo dữ liệu vé/PKPass tham chiếu ví |
+
+### 5.7. Tệp dữ liệu, triển khai và kiểm thử
+
+| File hoặc thư mục | Công dụng |
+|---|---|
+| `backend/travel_agent.db` | SQLite lưu dữ liệu runtime local |
+| `backend/chroma_db/` | Cơ sở dữ liệu vector ChromaDB khi được sử dụng |
+| `backend/.jwt_secret` | File bí mật JWT local cần giữ riêng |
+| `backend/.payment_secrets.json` | Cấu hình bí mật cổng thanh toán local |
+| `backend/requirements.txt` | Dependency Python |
+| `backend/Dockerfile` | Đóng gói backend bằng Python 3.11 |
+| `backend/docker-compose.yml` | Khởi chạy Nginx, API, PostgreSQL, Redis, Qdrant, Prometheus và Grafana |
+| `backend/nginx.conf` | Cấu hình reverse proxy |
+| `backend/prometheus.yml` | Cấu hình thu thập metric |
+| `backend/tests/test_api.py` | Kiểm thử API, parser, chuyến bay, PDF, chi tiêu, thanh toán và auth |
+| `.gitignore` | Loại dependency, build cache và thư mục native khỏi Git |
+| `LICENSE` | Giấy phép phân phối mã nguồn |
+| `AGENTS.md` | Hướng dẫn làm việc của agent trong workspace |
 
 ---
 
-## 5. Dataflow va kien truc he thong
+## 6. Sơ đồ Dataflow kiến trúc hệ thống
 
 ```mermaid
 flowchart LR
-    U["Nguoi dung\nAndroid/iOS/Web"]
+    U["Người dùng Android / iOS / Web"]
 
-    subgraph FE["React Native - Expo SDK 58"]
+    subgraph FE["Frontend Expo / React Native"]
         C["ChatSection"]
         I["ItinerarySection"]
         M["InteractiveMapModal"]
         T["ToolsSection"]
-        P["PaymentCheckoutModal"]
-        A["App.js\nSession + Theme + Language"]
+        API["api.js"]
+        ST["AsyncStorage"]
     end
 
-    subgraph API["FastAPI API Gateway"]
-        AUTH["Auth / JWT"]
-        AI["AI Chat Router"]
-        TRIP["Trip / Booking / PDF"]
-        TOOL["Currency / Translation"]
-        PAY["Payment / Wallet"]
-        COLL["Collaborative / Expense"]
+    subgraph BE["Backend FastAPI"]
+        AUTH["Auth Router"]
+        AIR["AI Router"]
+        CUR["Currency Router"]
+        TRA["Translation Router"]
+        TRI["Trip Router"]
+        PAY["Payment Router"]
+        COL["Collaborative Router"]
+        SUP["Travel Supervisor"]
     end
 
-    subgraph AGENT["LangGraph Travel Engine"]
-        AN["Analyze User Request"]
-        RE["Extract Date / Budget / Destination"]
-        RAG["ChromaDB RAG"]
-        PAR["Parallel Search\nFlight + Hotel + Places + Restaurant + Weather"]
-        OPT["Itinerary Optimizer"]
-        CRT["Fatigue / Weather Critique"]
-        VAL["Validate & Synthesize"]
+    subgraph AI["Luồng lập kế hoạch AI"]
+        PAR["Trích xuất yêu cầu"]
+        FS["Tìm chuyến bay"]
+        HS["Tìm khách sạn"]
+        PS["Tìm địa điểm"]
+        OPT["Tối ưu lịch trình"]
+        CRI["Kiểm tra thời tiết / mệt mỏi"]
     end
 
-    subgraph DATA["Persistent Data"]
-        SQL[("SQLite / PostgreSQL")]
-        CHROMA[("ChromaDB Vector Store")]
+    subgraph DATA["Dữ liệu & dịch vụ"]
+        DB[("SQLAlchemy DB<br/>SQLite / PostgreSQL")]
+        CH[("ChromaDB / Qdrant")]
+        PDF["ReportLab PDF"]
+        MAP["Google Maps / tọa độ"]
+        EXT["Tỷ giá / dịch thuật / TTS"]
     end
 
-    EXT1["OpenAI API"]
-    EXT2["Google Translate / TTS"]
-    EXT3["Weather / Maps / OTA providers"]
-    PDF["ReportLab PDF"]
+    U --> C
+    U --> I
+    U --> M
+    U --> T
+    C --> API
+    I --> API
+    T --> API
+    API --> AUTH
+    API --> AIR
+    API --> CUR
+    API --> TRA
+    API --> TRI
+    API --> PAY
+    API --> COL
 
-    U --> A
-    A --> C
-    A --> I
-    A --> T
-    C --> AI
-    I --> TRIP
-    I --> M
-    I --> P
-    T --> TOOL
-    P --> PAY
+    AIR --> SUP
+    SUP --> PAR
+    PAR --> FS
+    PAR --> HS
+    PAR --> PS
+    FS --> OPT
+    HS --> OPT
+    PS --> OPT
+    OPT --> CRI
+    CRI --> SUP
 
-    AI --> AN --> RE
-    RE --> RAG
-    RAG --> CHROMA
-    RE --> PAR
-    PAR --> EXT3
-    PAR --> OPT
-    OPT --> CRT
-    CRT --> VAL
-    VAL --> SQL
-    AUTH --> SQL
-    TRIP --> SQL
-    PAY --> SQL
-    COLL --> SQL
-    AI --> EXT1
-    TOOL --> EXT2
-    TRIP --> PDF
-
-    SQL -->|"Restore session / itinerary"| AI
+    SUP --> DB
+    AUTH --> DB
+    TRI --> DB
+    PAY --> DB
+    COL --> DB
+    SUP --> CH
+    TRI --> PDF
+    M --> MAP
+    CUR --> EXT
+    TRA --> EXT
+    API <-->|Mã session| ST
 ```
 
-### Luong chat lap lich
+Luồng dữ liệu chính:
 
-1. App tao hoac lay `sessionId` va gui tin nhan toi `/api/v1/ai/chat`.
-2. Router scope session theo JWT neu co; supervisor tai lich su va lich trinh hien tai.
-3. LLM/heuristic phan loai intent va trich yeu cau.
-4. Neu intent la weather/currency/translation/RAG/replan thi xu ly rieng va giu lich trinh cu neu phu hop.
-5. Neu la lenh lap lich moi thi LangGraph trich slot, truy xuat RAG va chay 5 tim kiem song song.
-6. Optimizer tao lich tung ngay va critique agent canh bao rui ro.
-7. Session va Trip duoc luu vao SQLAlchemy database.
-8. App cap nhat tab Chat va tab De Xuat/Lich Trinh.
+1. Người dùng nhập yêu cầu hoặc chọn công cụ trên frontend.
+2. `api.js` gửi HTTP request tới FastAPI.
+3. Router kiểm tra dữ liệu, quyền truy cập tùy endpoint và chuyển sang supervisor/service.
+4. AI parser phân tích yêu cầu; các service tìm kiếm lấy chuyến bay, khách sạn và địa điểm.
+5. Optimizer tổng hợp lịch trình; critique agent thêm cảnh báo.
+6. Dữ liệu được lưu session/itinerary vào SQLAlchemy DB và vector kiến thức vào ChromaDB/Qdrant.
+7. Frontend nhận JSON, cập nhật màn hình và cho phép xuất PDF, xem bản đồ hoặc thanh toán.
 
 ---
 
-## 6. Huong dan cai dat va chay ung dung
+## 7. Hướng dẫn cài đặt và chạy ứng dụng
 
-### Yeu cau
+### 7.1. Yêu cầu
 
-- Windows 10/11; macOS/Linux cung co the chay neu thay cac `.bat` bang lenh terminal tuong ung.
-- Node.js 18+ va npm.
-- Python 3.11+.
-- Android Studio emulator hoac Expo Go tren dien thoai.
-- Khuyen nghi 4 GB RAM tro len.
-- Cho ca backend va Expo tren cung mot mang Wi-Fi neu dung dien thoai vat ly.
+- Windows 10/11 hoặc máy hỗ trợ PowerShell.
+- Node.js 18 trở lên.
+- npm hoặc Bun.
+- Python 3.10 trở lên; khuyến nghị Python 3.11.
+- Điện thoại có Expo Go hoặc trình duyệt web.
+- Điện thoại và máy tính phải cùng mạng Wi-Fi.
+- Google Maps API key chỉ cần khi muốn hiển thị bản đồ native Android.
 
-### Cach 1: chay mot lenh tren Windows
+### 7.2. Cài đặt nhanh bằng Windows
 
-Mo PowerShell hoac Command Prompt tai thu muc goc:
+Mở PowerShell tại thư mục dự án:
 
 ```powershell
 cd D:\Final_Project_MobileAppDeveloper
 npm install
-python -m pip install -r backend\requirements.txt
+
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+cd ..
+```
+
+Nếu PowerShell chặn script môi trường:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### 7.3. Cấu hình backend URL
+
+Frontend có thể lấy URL backend theo thứ tự:
+
+1. Biến môi trường `EXPO_PUBLIC_API_URL`.
+2. IP của máy chủ Expo đang chạy.
+3. `10.0.2.2:8000` cho Android Emulator.
+4. IP mặc định trong code.
+
+PowerShell có thể truyền URL thủ công:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL = "http://192.168.1.100:8000"
 npm start
 ```
 
-`npm start` chay `node start_all.js`, khởi dong:
-
-- FastAPI tai `http://localhost:8000`;
-- Swagger tai `http://localhost:8000/docs`;
-- Expo tai cong `8081`;
-- Ma QR cho Expo Go.
-
-Quet ma QR bang Expo Go tren Android hoac Camera + Expo Go tren iOS. Dien thoai va may tinh phai cung wifi.
-
-### Cach 2: chay hai cua so terminal
-
-Terminal 1 - backend:
+### 7.4. Cấu hình Google Maps
 
 ```powershell
-cd D:\Final_Project_MobileAppDeveloper\backend
-python -m pip install -r requirements.txt
-set PYTHONPATH=.
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+$env:GOOGLE_MAPS_API_KEY = "your-restricted-google-maps-key"
+npm start
 ```
 
-Terminal 2 - Expo:
+Nếu không có API key, frontend web và Android có thể sử dụng giao diện dự phòng và liên kết Google Maps thay cho bản đồ native.
+
+### 7.5. Chạy bằng một lệnh
 
 ```powershell
-cd D:\Final_Project_MobileAppDeveloper
-npm install
-npx expo start
+npm start
 ```
 
-Hoac dung cac file Windows:
+Hoặc:
 
-```text
-run_backend.bat
-run_mobile.bat
+```bat
 run_all.bat
 ```
 
-### Cau hinh bien moi truong tuy chon
+Script sẽ:
 
-**OpenAI:**
+- Khởi động FastAPI tại `http://localhost:8000`.
+- Khởi động Expo tại cổng `8081`.
+- Hiển thị Swagger tại `http://localhost:8000/docs`.
+- Tạo mã QR Expo Go theo địa chỉ IP LAN.
+
+### 7.6. Chạy từng phần
+
+Backend:
 
 ```powershell
-$env:OPENAI_API_KEY="..."
-$env:OPENAI_MODEL="gpt-4o-mini"
-$env:OPENAI_BASE_URL="..."
+cd backend
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Neu khong co khoa API, app van dung heuristic ground va khong yeu cau key de khoi dong.
-
-**Dia chi backend tren Expo:**
+Frontend Expo:
 
 ```powershell
-$env:EXPO_PUBLIC_API_URL="http://192.168.1.108:8000"
 npx expo start
 ```
 
-Neu khong dat bien nay, `src/constants/api.js` tu xac dinh dia chi theo web, Expo host, Android emulator hoac IP fallback.
+### 7.7. Chạy trên điện thoại
 
-**Google Maps Android:**
+1. Cài Expo Go trên Android hoặc iOS.
+2. Đảm bảo máy tính và điện thoại cùng mạng.
+3. Chạy `npm start`.
+4. Android quét mã QR bằng Expo Go.
+5. iOS quét mã QR bằng Camera hoặc Expo Go.
+
+### 7.8. Chạy trên trình duyệt
 
 ```powershell
-$env:GOOGLE_MAPS_API_KEY="..."
-npx expo start
+npx expo start --web
 ```
 
-Neu khong co key, app van mo duoc giao dien fallback va lien ket Google Maps tuy theo tung truong hop.
+Hoặc bấm `w` trong terminal Expo đang chạy.
 
-**SQLAlchemy/PostgreSQL:**
-
-```powershell
-$env:DATABASE_URL="postgresql://travel_user:travel_pass@localhost:5432/travel_db"
-```
-
-Neu khong co `DATABASE_URL`, backend dung SQLite tai `backend/travel_agent.db`.
-
-**JWT va payment secret:**
-
-Ung dung co cac co che secret rieng cho development. Tuyet doi khong commit khoa API, private key, secret JWT/payments len Git. Xem lai `.gitignore` va tao gia tri moi truoc khi deploy public.
-
-### Chay bang Docker
+### 7.9. Chạy bằng Docker
 
 ```powershell
-cd D:\Final_Project_MobileAppDeveloper\backend
+cd backend
 docker compose up --build
 ```
 
-Docker Compose khoi tao FastAPI, Nginx, PostgreSQL, Redis, Qdrant, Prometheus va Grafana. Kiem tra port:
+Sau khi khởi động:
 
-| Dich vu | Dia chi |
-|---|---|
-| FastAPI qua 8000 | http://localhost:8000 |
-| Swagger | http://localhost:8000/docs |
-| PostgreSQL | localhost:5432 |
-| Redis | localhost:6379 |
-| Qdrant | http://localhost:6333 |
-| Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3001 |
-| Nginx | http://localhost:80 |
+- API: `http://localhost:8000`
+- Nginx: `http://localhost`
+- Prometheus: `http://localhost:9090`
+- Grafana: `http://localhost:3001`
+- PostgreSQL: cổng `5432`
 
-Dung de kiem tra môi truong container; cap nhat bien production va mat khau mac dinh truoc khi public.
+Thay mật khẩu PostgreSQL mặc định và các bí mật trước khi dùng Docker trong môi trường thực tế.
 
----
+### 7.10. Kiểm thử
 
-## 7. Huong dan danh cho nguoi khong ranh cong nghe
-
-### Cach mo ung dung
-
-1. Mo Expo Go tren dien thoai.
-2. Nguoi da cai dat mo terminal va chay `run_all.bat`.
-3. Giữ laptop va dien thoai cung mot Wifi.
-4. Quet ma QR do man hinh laptop hien ra.
-5. Cho ung dung tai xong, khong dong terminal khi dang su dung.
-
-### Cach lap lich
-
-1. Chon tab **Chat**.
-2. Go lenh tu nhien, vi du:
-
-```text
-Tôi muốn đi từ TP.HCM đến Đà Lạt từ 25/12 đến 28/12,
-2 người, ngân sách 10 triệu đồng, thích văn hóa và ăn uống.
-```
-
-3. Doc cau tra loi.
-4. Chon tab **Đề Xuất & Lịch Trình** de xem lich tung ngay.
-5. Bam vao ban do neu muon mo Google Maps.
-6. Bam tai PDF neu muon luu ho so lich trinh.
-
-### Cach hoi cac cau hoi khac
-
-- `Thời tiết ở Đà Lạt vào 25/12 thế nào?`
-- `Đổi 10 triệu VND sang đô la Mỹ`
-- `Quy định mang đồ lỏng lên máy bay`
-- `Dịch Xin chào sang tiếng Nhật`
-- `Thêm hoạt động ẩm thực vào ngày 2`
-- `Bỏ hoạt động leo núi vì tôi không muốn đi bộ nhiều`
-
-Ung dung se giu lich trinh hien tai neu yeu cau chi la hoi thong tin hoac thay doi nho.
-
-### Cach dung tien ich
-
-1. Chon tab **Tiện Ích**.
-2. **Doi tien:** nhap so tien va doi tu/can sang tien te khac.
-3. **Dich:** nhap doan van ban; chon ngon ngu dich va bam dich.
-4. **Camera:** chup hoac chon anh co chu de OCR dich.
-5. **Chi phi nhom:** chon nguoi tra, so tien, nguoi cung tra, sau do xem so tien can thanh toan lai lan nhau.
-
-### Ket noi app voi backend
-
-Neu app khong ket noi duoc:
-
-- Kiem tra backend co dang chay tai `http://localhost:8000/docs`;
-- Kiem tra laptop/dien thoai cung mot Wifi;
-- Tat VPN neu khong co ly do su dung;
-- Mo http://<IP_MAY_TINH>:8000 tren trinh duyet dien thoai de thu ket noi;
-- Dat `EXPO_PUBLIC_API_URL` bang IP do;
-- Khong dung dia chi 127.0.0.1 tren dien thoai that vi dia chi nay tro ve chinh dien thoai.
-
----
-
-## 8. Kiem thu va cac lenh hay dung
-
-### Chay test backend
+Chạy toàn bộ test backend:
 
 ```powershell
-cd D:\Final_Project_MobileAppDeveloper\backend
-set PYTHONPATH=.
-python -m pytest -v
+cd backend
+$env:PYTHONPATH = "."
+pytest -v
 ```
 
-Hoac tren Windows:
+Hoặc:
 
-```powershell
+```bat
 test_all.bat
 ```
 
-Bo test hien tai bao gom:
-
-- Health check;
-- Ty gia va currency API;
-- Dich van ban va OCR mau;
-- Parser ngay/than mang;
-- Khoang cach va thoi gian bay;
-- Lap lich va xuat PDF;
-- Chia chi phi nhom;
-- Tao va xac minh thanh toan;
-- Dang ky/dang nhap JWT.
-
-### Chay lint frontend
+Chạy lint frontend:
 
 ```powershell
-cd D:\Final_Project_MobileAppDeveloper
-npx expo lint
+npm run lint
 ```
 
-### Lenh Expo
+---
 
-```powershell
-npx expo start
-npx expo start --android
-npx expo start --ios
-npx expo start --web
-npx expo install --fix
-npx expo-doctor
-```
+## 8. Hướng dẫn dành cho người không rành công nghệ
 
-### Don dep cache runtime neu gap loi
+### 8.1. Cách mở ứng dụng lần đầu
 
-```powershell
-cd D:\Final_Project_MobileAppDeveloper
-npx expo start --clear
-```
+1. Cài **Expo Go** từ Google Play hoặc App Store.
+2. Nhờ người đã cài đặt dự án mở terminal và chạy `npm start`.
+3. Dùng điện thoại quét mã QR xuất hiện trong terminal.
+4. Chờ ứng dụng tải và chọn **Cho phép** các quyền cần thiết nếu ứng dụng hỏi.
 
-Khong xoa thu cong SQLite, ChromaDB hoac cache Python neu khong chac; hay dong ung dung, tao backup va chi xoa du lieu khi muon reset toan bo demo.
+### 8.2. Cách lập lịch trình
+
+1. Mở tab **Khung Chat AI**.
+2. Gửi câu mô tả chuyến đi, ví dụ:
+   ```text
+   Tôi muốn đi từ TP. Hồ Chí Minh đến Liverpool từ ngày 25/7 đến 5/8,
+   ngân sách 10.000 GBP, thích ăn uống và văn hóa.
+   ```
+3. Chờ AI phản hồi.
+4. Khi hệ thống báo có lịch trình, bấm nút xem đề xuất.
+
+### 8.3. Cách xem lịch trình
+
+1. Mở tab **Đề Xuất & Lịch Trình**.
+2. Xem tổng quan bay, khách sạn, số ngày và ngân sách.
+3. Chạm vào từng ngày để xem hoạt động.
+4. Bấm **Xuất PDF** để xem hoặc tải hồ sơ chuyến đi.
+5. Bấm **Bản Đồ GPS** để xem điểm đến hoặc **Chỉ đường** để mở Google Maps.
+6. Bấm hoạt động có thể sửa để thay đổi giờ, tên hoặc địa chỉ.
+
+### 8.4. Cách đổi tiền
+
+1. Mở tab **Tiện Ích & Công Cụ**.
+2. Chọn **Tiền Tệ**.
+3. Nhập số tiền.
+4. Chọn loại tiền cần đổi từ và loại tiền cần đổi sang.
+5. Bấm **Tính Tỷ Giá Ngay**.
+
+### 8.5. Cách dịch văn bản
+
+1. Chọn tab **Tiện Ích & Công Cụ**.
+2. Chọn **Dịch Thuật**.
+3. Chọn **Nhập Văn Bản**.
+4. Gõ câu cần dịch.
+5. Chọn ngôn ngữ đích.
+6. Bấm dịch để xem bản dịch và nghe phát âm nếu tính năng được hỗ trợ.
+
+### 8.6. Cách dịch biển hiệu bằng ảnh
+
+1. Chọn **Dịch Thuật**.
+2. Chọn **Quét Ảnh & Camera**.
+3. Chụp biển hiệu hoặc chọn ảnh trong thư viện.
+4. Chờ ứng dụng nhận chữ.
+5. Xem nội dung gốc, bản dịch và phiên âm.
+
+### 8.7. Cách chia chi phí nhóm
+
+1. Mở **Tiện Ích & Công Cụ**.
+2. Chọn **Quỹ Nhóm**.
+3. Nhập tên mọi người tham gia.
+4. Nhập người đã trả tiền, số tiền và loại chi tiêu.
+5. Bấm tính toán để xem ai cần trả cho ai.
+
+### 8.8. Cách bật/tắt giao diện
+
+Bấm biểu tượng mặt trời/mặt trăng ở góc trên màn hình để chuyển chế độ sáng/tối.
+
+### 8.9. Cách đổi ngôn ngữ giao diện
+
+Bấm ngôn ngữ hiển thị ở thanh tiêu đề rồi chọn tiếng Việt, tiếng Anh, tiếng Pháp hoặc tiếng Nhật.
+
+### 8.10. Lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Không kết nối backend | Kiểm tra máy tính đã chạy backend, điện thoại cùng Wi-Fi và không tắt firewall |
+| Expo không quét được mã QR | Bấm mở URL Expo thủ công hoặc chạy `npx expo start --tunnel` |
+| Không mở được bản đồ Android | Cấu hình Google Maps API key hợp lệ trong `.env` hoặc `app.config.js` |
+| Không dịch được ảnh | Kiểm tra quyền Camera/Thư viện ảnh và kết nối backend |
+| Không đăng nhập được | Kiểm tra backend đã khởi động và dữ liệu SQLite không bị khóa |
+| PDF không mở | Sao chép URL PDF do ứng dụng hiển thị và mở trong trình duyệt |
+| Thanh toán không được xác nhận | Chỉ dùng mã chữ ký/sandbox do backend cung cấp; không nhập thông tin thẻ thật trong môi trường demo |
+
+### 8.11. Dừng ứng dụng
+
+- Trên Expo: bấm `Ctrl+C` trong terminal.
+- Trên Docker: chạy `docker compose down`.
+- Trên điện thoại: mở Expo Go và rời ứng dụng.
+
+---
+
+**Phiên bản tài liệu:** 2.5.0  
+**API:** `/docs` và `/api/v1/health`  
+**Mục tiêu:** Trình bày rõ ràng đề tài, cấu trúc dự án, quy trình hoạt động và cách cài đặt cho cả người học lẫn người dùng cuối.
